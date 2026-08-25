@@ -251,6 +251,7 @@ export function BrainInsightsTab(): React.ReactElement {
             : getString("brain-generate-digest")}
         </Button>
       </div>
+      <div className="leadero-brain-readable-content">
       {digestError && (
         <ErrorBanner
           message={digestError}
@@ -301,6 +302,7 @@ export function BrainInsightsTab(): React.ReactElement {
           desc={getString("brain-digest-empty-desc")}
         />
       )}
+      </div>
     </div>
   );
 }

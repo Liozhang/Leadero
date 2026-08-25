@@ -5,7 +5,7 @@ import { brainRequest } from "../shared";
 import { TabBar } from "@/components/ui/tabs";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 
-type Tab = "consensus" | "contradictions" | "open" | "cross";
+type Tab = "contradictions";
 
 export function LensAggregatesBar({
   inquiryId,
@@ -44,17 +44,10 @@ export function LensAggregatesBar({
 
   const tabs: { id: Tab; count: number; labelKey: string }[] = [
     {
-      id: "consensus",
-      count: counts.consensus,
-      labelKey: "lens-tab-consensus",
-    },
-    {
       id: "contradictions",
       count: counts.contradictions,
       labelKey: "lens-tab-contradictions",
     },
-    { id: "open", count: counts.open, labelKey: "lens-tab-open" },
-    { id: "cross", count: counts.crossDomain, labelKey: "lens-tab-cross" },
   ];
 
   if (loadError) {

@@ -71,6 +71,9 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
 
   return (
     <div className="leadero-brain-gaps flex flex-col flex-1 min-h-0">
+      <div className="leadero-brain-section">
+        <div className="hub-overline">Research Gaps</div>
+      </div>
       <div className="leadero-brain-gaps-toolbar">
         {!loading && !disabled && gaps.length > 0 && (
           /* v1.63 批1-B3：裸数字计数形似渲染残留——改为「N 个研究空白」

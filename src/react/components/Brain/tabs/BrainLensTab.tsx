@@ -7,7 +7,7 @@ import { LensContradictionView } from "../lens/LensContradictionView";
 import EmptyState from "@/components/ui/EmptyState";
 import { ICON } from "../../../utils/iconSizes";
 
-type Tab = "consensus" | "contradictions" | "open" | "cross";
+type Tab = "contradictions";
 
 export function BrainLensTab(): React.ReactElement {
   const [inquiryId, setInquiryId] = useState<number | null>(null);
@@ -26,15 +26,10 @@ export function BrainLensTab(): React.ReactElement {
           <LensAggregatesBar
             inquiryId={inquiryId}
             active={tab}
-            onChange={setTab}
+            onChange={(t) => setTab(t)}
           />
           <div className="leadero-brain-lens-content">
-            {tab === "contradictions" && (
-              <LensContradictionView inquiryId={inquiryId} />
-            )}
-            {(tab === "consensus" || tab === "open" || tab === "cross") && (
-              <EmptyState desc={getString("lens-coming-soon")} />
-            )}
+            <LensContradictionView inquiryId={inquiryId} />
           </div>
         </>
       )}

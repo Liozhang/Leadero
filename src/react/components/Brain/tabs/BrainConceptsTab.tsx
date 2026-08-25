@@ -31,16 +31,16 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConceptBrowser } from "./useConceptBrowser";
 import { ConceptDetailDialog } from "./ConceptDetailDialog";
 
-/** Brain 域 Level chip 色点：--brain-dot-L* 蓝亮度阶梯（与本页卡片 L 标签、
+/** Brain 域 Level chip 色点：--data-blue-* 蓝亮度阶梯（原 --brain-dot-L* 别名层已退役，直连上游单源）（与本页卡片 L 标签、
  *  活动流圆点同族）。LEVEL_CHIPS 自带的是 Graph 图例色 --level-L*（红橙蓝紫青），
  *  与 KT 六色相邻排布时跨组撞色（红=Problem 也是 L1、紫=Theory 也是 L4，
  *  2026-08-25 截图审计），故本页覆盖；Graph 筛选弹窗继续用原 dot 作节点图例。 */
 const BRAIN_LEVEL_DOTS: Record<string, string> = {
-  L1: "var(--brain-dot-L1)",
-  L2: "var(--brain-dot-L2)",
-  L3: "var(--brain-dot-L3)",
-  L4: "var(--brain-dot-L4)",
-  L5: "var(--brain-dot-L5)",
+  L1: "var(--data-blue-medium)",
+  L2: "var(--data-blue-strong)",
+  L3: "var(--data-blue-vivid)",
+  L4: "var(--data-blue)",
+  L5: "var(--data-blue-dark)",
 };
 
 /** Concepts Tab (merged Concept Browser + Content Manager): search, filter,

@@ -37,6 +37,7 @@ import Button from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Spinner } from "@/components/ui/Spinner";
 import { ModalityBadge, EvidenceStrengthBar } from "../ModalityBadge";
 import {
@@ -99,6 +100,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"title" | "date" | "author">("title");
 
   // Dialog detail state
   const [detailTarget, setDetailTarget] = useState<ProcessedItem | null>(null);
@@ -123,10 +125,6 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   useEffect(() => {
     if (isActive) refresh();
@@ -165,10 +163,29 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
   // ── Filtered items ──
   const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return items;
-    const q = searchQuery.toLowerCase();
-    return items.filter((it) => it.title.toLowerCase().includes(q));
-  }, [items, searchQuery]);
+    let list = items;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter((it) => it.title.toLowerCase().includes(q));
+    }
+    list = list.slice().sort((a, b) => {
+      if (sortBy === "title") return a.title.localeCompare(b.title);
+      if (sortBy === "author") {
+        const aa = a.firstAuthor || "";
+        const bb = b.firstAuthor || "";
+        const cmp = aa.localeCompare(bb);
+        return cmp !== 0 ? cmp : a.title.localeCompare(b.title);
+      }
+      if (sortBy === "date") {
+        const ya = typeof a.year === "number" ? a.year : Number(a.year) || 0;
+        const yb = typeof b.year === "number" ? b.year : Number(b.year) || 0;
+        if (ya !== yb) return ya - yb;
+        return a.title.localeCompare(b.title);
+      }
+      return 0;
+    });
+    return list;
+  }, [items, searchQuery, sortBy]);
 
   const hasData = paperStructure != null || arguments_.length > 0;
 
@@ -184,6 +201,23 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
+          <ToggleGroup
+            variant="filter"
+            value={[sortBy]}
+            onValueChange={(v) => {
+              if (v.length) setSortBy(v[0] as "title" | "date" | "author");
+            }}
+          >
+            <ToggleGroupItem value="title" aria-label={getString("brain-sort-title")}>
+              {getString("brain-sort-title")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="date" aria-label={getString("brain-sort-date")}>
+              {getString("brain-sort-date")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="author" aria-label={getString("brain-sort-author")}>
+              {getString("brain-sort-author")}
+            </ToggleGroupItem>
+          </ToggleGroup>
           <Button
             variant="outline"
             size="icon-sm"
@@ -197,6 +231,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
         </div>
 
         {/* States */}
+        <div className="leadero-brain-readable-content">
         {loading ? (
           <LoadingState inline title={getString("common-loading")} />
         ) : error ? (
@@ -217,6 +252,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
             ))}
           </ul>
         )}
+        </div>
       </div>
 
       {detailTarget && (

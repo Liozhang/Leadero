@@ -58,7 +58,9 @@ export function BrainOverview({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {hasKnowledge && (
-        <div className="leadero-brain-stats-grid">
+        <div className="leadero-brain-section">
+          <div className="hub-overline">Knowledge Overview</div>
+          <div className="leadero-brain-stats-grid">
           <StatCard
             primary
             label={getString("brain-stat-total")}
@@ -100,12 +102,13 @@ export function BrainOverview({
           />
           <StatCard label={getString("brain-stat-abstract")} value={l3plus} />
         </div>
+        </div>
       )}
 
       {hasKnowledge && (
-        <div className="leadero-brain-progress-section">
+        <div className="leadero-brain-section">
+          <div className="hub-overline">{getString("brain-progress-label")}</div>
           <div className="leadero-brain-progress-label">
-            <span>{getString("brain-progress-label")}</span>
             <span>L3+ {pct}%</span>
           </div>
           <Progress
@@ -117,31 +120,33 @@ export function BrainOverview({
       )}
 
       {hasKnowledge && (
-        <div className="leadero-brain-activity-section">
-          <h3>{getString("brain-recent-extractions")}</h3>
+        <div className="leadero-brain-section">
+          <div className="hub-overline">{getString("brain-recent-extractions")}</div>
           <BrainRecentActivity />
         </div>
       )}
 
       {!hasKnowledge && (
-        /* v1.52 二轮：首用引导（原首启无任何说明，直接一堆抽取控件——审计 P2）。
-           v1.63 批1-B2 顺带：补 e-ico 图标对齐原型 .empty 制式（图标+标题+描述）。 */
-        <EmptyState
-          icon={<BrainIcon size={ICON.xl} />}
-          title={getString("brain-no-knowledge-title")}
-          desc={getString("brain-no-knowledge-desc")}
-        />
+        <div className="leadero-brain-section">
+          <EmptyState
+            icon={<BrainIcon size={ICON.xl} />}
+            title={getString("brain-no-knowledge-title")}
+            desc={getString("brain-no-knowledge-desc")}
+          />
+        </div>
       )}
-      <ExtractionPanel
-        stats={s}
-        status={extractionStatus}
-        progress={extractionProgress}
-        result={extractionResult}
-        onSetStatus={onSetExtractionStatus}
-        onSetProgress={onSetExtractionProgress}
-        onSetResult={onSetExtractionResult}
-        className="mt-auto"
-      />
+      <div className="leadero-brain-section">
+        <div className="hub-overline">{getString("brain-extraction-title")}</div>
+        <ExtractionPanel
+          stats={s}
+          status={extractionStatus}
+          progress={extractionProgress}
+          result={extractionResult}
+          onSetStatus={onSetExtractionStatus}
+          onSetProgress={onSetExtractionProgress}
+          onSetResult={onSetExtractionResult}
+        />
+      </div>
     </div>
   );
 }
