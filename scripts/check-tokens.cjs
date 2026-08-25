@@ -310,6 +310,10 @@ const RUNTIME_SET = new Set([
   "--sidebar-width-icon",
   "--skeleton-width",
   "--transform-origin",
+  // Base UI Positioner anchor rect vars (同 setter 兄弟：--anchor-height /
+  // --available-width / --available-height，用到再登记) — combobox.tsx
+  // 弹层锁宽 w-[var(--anchor-width)]（v1.63 C2）。
+  "--anchor-width",
 ]);
 const twUnresolved = [];
 const twReferenced = new Set(); // all non-internal refs (dead-suppression)

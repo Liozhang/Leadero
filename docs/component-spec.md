@@ -13,7 +13,7 @@
 > - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
 > - `[MAY]` — 可选，按语境自选
 >
-> **状态**: 当前 v1.62（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
+> **状态**: 当前 v1.63（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
 
 ---
 
@@ -1541,7 +1541,7 @@ assistant 语义发言；用户 = 插话者）：
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
 | tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；v1.36 页头退役后全站统一（`.hub-search-seg` 恢复标准配方） |
-| pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架） |
+| pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；2026-08-25 补位：滚动面同归基座 `overflow-y:auto`+`scrollbar-width:thin`——v1.52b 只迁了 padding 漏了滚动，hub-stats-pane 为 overflow:hidden，底部内容曾不可达；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
 | 统计合并页分节 | 容器 gap-6 + 分节包装 margin-top-2 = 32 | 与页面分节节奏同值（§18.3 特例登记；v1.52：选择器改裸 `.usage-section-gap` 包装类——原 `.usage-section-title.usage-section-gap` 复合形式永不匹配消费点） |
@@ -1810,6 +1810,7 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 | --form-view-max-w | 600px | 研究新任务表单视图宽 | v1.52 |
 | --filter-select-min-w | 7rem | 筛选控件最小宽 | v1.52 |
 | --tooltip-min-w / --tooltip-max-w | 220 / 320px | 证据 tooltip 宽度域 | v1.52 |
+| --chip-max-w | 240px | filter chip 单枚最大宽（长中文集合名 ellipsis 防溢出） | v1.53 |
 
 （执行计划 `docs/archive/visual-overhaul-plan-2026-08-20.md` §10.3 豁免清单中的钳制值——min-w-[120px]×3、w-48、Workspace 320/560px、48px 折叠轨、max-height:150px / 40vh 等——自本条起转为「待登记候选」，口径由「留档不再追」升级为「按触点迁移」。）
 
