@@ -131,7 +131,7 @@ const LiveToolCard = React.memo(function LiveToolCard({
 
   return (
     <div
-      className={`inline-tool-call${failed ? " failed" : ""} border rounded-[var(--radius-md)] bg-[var(--timeline-tool-bg)] overflow-hidden ${failed ? "border-[var(--signal-red-ring)]" : "border-[var(--timeline-tool-border)]"}`}
+      className={`inline-tool-call${failed ? " failed" : ""} border rounded-[var(--card-radius)] bg-[var(--timeline-tool-bg)] overflow-hidden ${failed ? "border-[var(--signal-red-ring)]" : "border-[var(--timeline-tool-border)]"}`}
     >
       <Button
         variant="ghost"

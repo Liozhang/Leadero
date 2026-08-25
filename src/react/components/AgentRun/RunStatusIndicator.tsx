@@ -60,10 +60,10 @@ export const RunStatusIndicator: React.FC = () => {
   // Shimmer when nothing else to show yet.
   return (
     <div className="execution-panel leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0">
-      <div className="run-status-indicator flex flex-col min-w-0 rounded-[var(--radius-md)] border border-transparent py-[var(--space-0-5)] -mt-1">
+      <div className="run-status-indicator flex flex-col min-w-0 rounded-[var(--radius-sm)] border border-transparent py-[var(--space-0-5)] -mt-1">
         <Button
           variant="ghost"
-          className="disabled-but-styled inline-flex items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] bg-transparent border-none rounded-[var(--radius-md)] cursor-default"
+          className="disabled-but-styled inline-flex items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] bg-transparent border-none rounded-[var(--radius-sm)] cursor-default"
           disabled
           aria-busy="true"
           aria-live="polite"

@@ -31,16 +31,17 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConceptBrowser } from "./useConceptBrowser";
 import { ConceptDetailDialog } from "./ConceptDetailDialog";
 
-/** Brain 域 Level chip 色点：--data-blue-* 蓝亮度阶梯（原 --brain-dot-L* 别名层已退役，直连上游单源）（与本页卡片 L 标签、
- *  活动流圆点同族）。LEVEL_CHIPS 自带的是 Graph 图例色 --level-L*（红橙蓝紫青），
- *  与 KT 六色相邻排布时跨组撞色（红=Problem 也是 L1、紫=Theory 也是 L4，
- *  2026-08-25 截图审计），故本页覆盖；Graph 筛选弹窗继续用原 dot 作节点图例。 */
+/** Brain 域 Level chip 色点：info 单色透明度阶梯 20%→100%（v1.66 用户裁决 2026-08-25
+ *  「以原型为准」——原型概念页 L1476-1480 .cdot 形态）。原 data-blue 亮度阶梯退役。
+ *  保留单色阶梯的理由沿用 08-25 截图审计：LEVEL_CHIPS 自带的 Graph 图例色
+ *  --level-L*（红橙蓝紫青）与 KT 六色相邻排布时跨组撞色（红=Problem 也是 L1、
+ *  紫=Theory 也是 L4）；Graph 筛选弹窗继续用原 dot 作节点图例。 */
 const BRAIN_LEVEL_DOTS: Record<string, string> = {
-  L1: "var(--data-blue-medium)",
-  L2: "var(--data-blue-strong)",
-  L3: "var(--data-blue-vivid)",
-  L4: "var(--data-blue)",
-  L5: "var(--data-blue-dark)",
+  L1: "color-mix(in srgb, var(--info) 20%, transparent)",
+  L2: "color-mix(in srgb, var(--info) 40%, transparent)",
+  L3: "color-mix(in srgb, var(--info) 60%, transparent)",
+  L4: "color-mix(in srgb, var(--info) 80%, transparent)",
+  L5: "var(--info)",
 };
 
 /** Concepts Tab (merged Concept Browser + Content Manager): search, filter,

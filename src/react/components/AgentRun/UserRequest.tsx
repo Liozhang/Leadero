@@ -108,7 +108,7 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
   }
 
   return (
-    <div className="leadero-user-request-edit relative w-full min-w-0 flex flex-col gap-[var(--space-1)] p-[var(--space-2)] rounded-[var(--radius-lg)] border border-[var(--data-blue-ring)] bg-[var(--user-bubble-bg)] text-[color:var(--user-bubble-text)]">
+    <div className="leadero-user-request-edit relative w-full min-w-0 flex flex-col gap-[var(--space-1)] p-[var(--space-2)] rounded-[var(--radius-btn)] border border-[var(--data-blue-ring)] bg-[var(--user-bubble-bg)] text-[color:var(--user-bubble-text)]">
       <Textarea
         className="w-full resize-y min-h-[80px] max-h-[40vh] px-[var(--space-1)] py-[var(--space-0-5)] text-[length:var(--text-base)] leading-[var(--leading-normal)] bg-transparent text-[color:var(--user-bubble-text)] border-none outline-none"
         value={draft}
@@ -177,7 +177,7 @@ export function UserRequestView({
       {isEditing ? (
         <UserRequestEditor message={message} />
       ) : (
-        <div className="leadero-user-request relative p-[var(--space-3)] rounded-[var(--radius-lg)_var(--radius-lg)_var(--radius-sm)_var(--radius-lg)] bg-[var(--user-bubble-bg)] hover:bg-[var(--user-bubble-hover)] text-[color:var(--user-bubble-text)] select-text cursor-default transition-colors">
+        <div className="leadero-user-request relative max-w-[var(--bubble-max-width)] py-[var(--space-2)] px-[var(--space-3)] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] text-[color:var(--user-bubble-text)] select-text cursor-default transition-colors">
           {otherAtts.length > 0 && (
             <div className="leadero-user-request-attachments flex flex-wrap gap-[var(--space-1)] pt-[var(--space-2)] pr-[var(--space-3)] pb-[var(--space-1-5)]">
               {otherAtts.map((att, i) => (

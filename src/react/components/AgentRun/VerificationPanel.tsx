@@ -161,7 +161,7 @@ export function VerificationPanel({
         : getString("verification-panel-clean");
 
   return (
-    <div className="leadero-verification-panel mt-[var(--space-1)] rounded-[var(--radius-md)] border border-[color:var(--border-subtle)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] overflow-hidden">
+    <div className="leadero-verification-panel mt-[var(--space-1)] rounded-[var(--card-radius)] border border-[color:var(--border-subtle)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] overflow-hidden">
       <Button
         variant="ghost"
         className="flex w-full items-center justify-start gap-[var(--space-1)] rounded-sm px-[var(--space-2)] py-[var(--space-1)] text-left text-[length:var(--text-2xs)] font-[var(--font-weight-normal)] hover:bg-[var(--hub-bg-hover)]"

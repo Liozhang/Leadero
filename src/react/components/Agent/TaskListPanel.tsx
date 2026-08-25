@@ -266,7 +266,7 @@ export function TaskListPanel({
 
   return (
     <div
-      className="bg-[var(--card-bg)] rounded-[var(--radius-lg)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]"
+      className="bg-[var(--card-bg)] rounded-[var(--card-radius)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]"
       role="list"
       aria-label={getString("multi-agent-task-list-title")}
     >
