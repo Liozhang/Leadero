@@ -86,6 +86,7 @@
   },
   "devDependencies": {
     "@opendataloader/pdf": "file:../opendataloader-pdf/node/opendataloader-pdf",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/chai": "^5.2.2",
     "@types/d3-force": "^3.0.10",
     "@types/katex": "^0.16.8",
