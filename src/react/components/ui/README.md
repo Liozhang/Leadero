@@ -14,7 +14,8 @@ Leadero 的 React UI 层基于 **shadcn Base UI**(headless 原语 `@base-ui/reac
 ## 1. 分层架构(自底向上)
 
 ```
-Zotero 原生变量 (--fill-* / --material-* / --accent-*)   ← 权威主题源(Zotero 7 scss)
+(2026-08-25 脱钩批) LeadeRo token 全静态,不再引用 Zotero 原生变量;
+明暗两套由 prefers-color-scheme 切换(跟随 Zotero 主题偏好)
         │
         ▼  leadero-tokens.css(三层:primitives → semantic → component)
 Leadero 设计 token (--leadero-brand / --hub-bg-page / --spinner-top …)
@@ -86,7 +87,7 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 | 用哪个                                                                  | 什么时候                                    | 例子                                            |
 | ----------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------- |
 | **shadcn 语义 token**(`--color-primary` 等,经 Tailwind 类 `bg-primary`) | 该视觉应**随主题联动**(深色/Hub 暖色一起变) | 按钮、卡片表面、边框、主文字                    |
-| **组件级 token**(leadero-tokens.css Layer-3,如 `--spinner-top`)         | 该视觉有**固定语义、不应随主题漂移**        | Spinner 的品牌蓝顶(`--accent-blue`)、特定实体色 |
+| **组件级 token**(leadero-tokens.css Layer-3,如 `--spinner-top`)         | 该视觉有**固定语义、不应随主题漂移**        | Spinner 的数据蓝顶(`--data-blue`)、特定实体色 |
 
 判断口诀:**要随主题变 → 语义 token;要固定 → 组件 token**。两者都经 `check-tokens.cjs` 校验,无"泄漏"一说。
 
@@ -94,7 +95,7 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 
 ## 5. 局部主题覆盖:`<ThemeScope>`
 
-需要给某个子树换一套表面(如 Hub 暖色 vs 全局灰色)时,用 `<ThemeScope tokens={{...}}>` 在子树根重写 token。⚠️ **必须覆盖底层变量**(如 `--material-sidepane`),不能覆盖 `--color-*` 语义名——tw-source.css 的 `@theme inline` 让编译出的工具类直接内联底层变量(`.bg-background` → `var(--material-sidepane)`),覆盖 `--color-background` 是无效的。另注意浮层(Dialog/Select 等)portal 到 `.leadero-portal-layer`(子树的兄弟节点),子树覆盖到不了它们;需波及浮层时参考 `HubShellV2` 的 `hub-surface-scope` 类方案。详见 `ThemeScope.tsx` 文档。
+需要给某个子树换一套表面(如 Hub 暖色 vs 全局灰色)时,用 `<ThemeScope tokens={{...}}>` 在子树根重写 token。⚠️ **必须覆盖底层变量**(如 `--card-bg`),不能覆盖 `--color-*` 语义名——tw-source.css 的 `@theme inline` 让编译出的工具类直接内联底层变量(`.bg-background` → `var(--card-bg)`),覆盖 `--color-*` 语义名是无效的。另注意浮层(Dialog/Select 等)portal 到 `.leadero-portal-layer`(子树的兄弟节点),子树覆盖到不了它们;需波及浮层时参考 `HubShellV2` 的 `hub-surface-scope` 类方案。详见 `ThemeScope.tsx` 文档。
 
 ---
 
