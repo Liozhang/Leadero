@@ -366,6 +366,9 @@ export function Toolbar(_props: ToolbarProps) {
                                     onClick={() => handleToolSelect(tool)}
                                     role="button"
                                     tabIndex={0}
+                                    /* 禁用工具对读屏器也要呈现禁用态
+                                       （2026-08-25 审计批 C）。 */
+                                    aria-disabled={tool.enabled === false}
                                     onKeyDown={(e) => {
                                       if (
                                         e.key === "Enter" ||

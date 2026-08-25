@@ -318,6 +318,7 @@ export const TrackedEntitiesSection: React.FC<{
                           <button
                             className="hub-tracking-entity-main"
                             title={getString("tracking-tab-events")}
+                            aria-label={getString("tracking-tab-events")}
                             onClick={() =>
                               onFocusEvents?.(entity.id, entity.name)
                             }

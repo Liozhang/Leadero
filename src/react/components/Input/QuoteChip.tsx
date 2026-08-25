@@ -52,11 +52,23 @@ export function QuoteChip({
       <span className="quote-chip-text">{quote.text}</span>
       <span className="quote-chip-meta">{pageLabel}</span>
       {onRemove && (
+        /* 外层是 Button（导航），HTML 不允许 button 嵌套 button，故用
+           span role=button；补键盘路径 Enter/Space（2026-08-25 审计批 C）。 */
         <span
           className="attachment-remove"
+          role="button"
+          tabIndex={0}
+          aria-label={getString("ux3-aria-remove-attachment")}
           onClick={(e) => {
             e.stopPropagation();
             onRemove(quote.id);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.stopPropagation();
+              onRemove(quote.id);
+            }
           }}
         >
           <CloseIcon size={ICON.xs} />

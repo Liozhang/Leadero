@@ -134,11 +134,25 @@ export function SessionItemImpl({
       onDoubleClick={batchMode ? undefined : handleDoubleClick}
     >
       {batchMode && (
+        /* 勾选语义补全（2026-08-25 审计批 C）：视觉是 checkbox，行为也要
+           有 checkbox 的角色/状态/键盘路径；span 因外层 role=button 不能嵌
+           表单控件。 */
         <span
           className={`batch-checkbox${selected ? " checked" : ""}`}
+          role="checkbox"
+          aria-checked={selected}
+          tabIndex={0}
+          aria-label={session.title || session.id}
           onClick={(e) => {
             e.stopPropagation();
             onBatchSelect?.(session.id);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.stopPropagation();
+              onBatchSelect?.(session.id);
+            }
           }}
         >
           {selected && <CheckIcon size={ICON.sm} />}

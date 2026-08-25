@@ -87,6 +87,7 @@ export function ConceptDetailDialog({
               className="leadero-brain-dialog-close"
               onClick={onClose}
               tooltip={getString("btn-close")}
+              ariaLabel={getString("btn-close")}
             >
               <XIconSvg size={ICON.sm} />
             </Button>
