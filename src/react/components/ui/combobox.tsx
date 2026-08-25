@@ -74,7 +74,7 @@ function SearchableSelect({
                Input 差 4px——同 select.tsx:72 制式）。 */
             data-size="default"
             className={cn(
-              "flex h-9 items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 data-[size=sm]:h-7 data-[size=default]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+              "flex h-9 items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-[length:var(--text-control)] whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 data-[size=sm]:h-7 data-[size=default]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
               /* v1.63 C4：右内距按尾部占用动态预留——箭头常驻 24px；
                  有值时 × 让位到箭头左侧再加 28px，防长值文本压到 ×。 */
               value != null ? "pr-[52px]" : "pr-8",
@@ -125,7 +125,7 @@ function SearchableSelect({
                     value={item.value}
                     data-slot="combobox-item"
                     title={item.label}
-                    className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 pl-8 pr-2 text-sm outline-hidden hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium"
+                    className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 pl-8 pr-2 text-[length:var(--text-control)] outline-hidden hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium"
                   >
                     {/* v1.63 C2：锁宽配套——长标题截两行防文字墙（列表顶满
                         max-h-96），悬停 title 看全文。 */}
@@ -144,7 +144,7 @@ function SearchableSelect({
               </ComboboxPrimitive.List>
               <ComboboxPrimitive.Empty
                 data-slot="combobox-empty"
-                className="relative flex w-full select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm text-muted-foreground"
+                className="relative flex w-full select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-[length:var(--text-control)] text-muted-foreground"
               >
                 <span>{getString("ui-combobox-no-match")}</span>
               </ComboboxPrimitive.Empty>

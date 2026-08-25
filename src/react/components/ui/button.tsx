@@ -23,7 +23,7 @@ import { ICON } from "../../utils/iconSizes";
 
 const buttonVariants = cva(
   // v1.43：active:scale-[0.97] 拟物按压微动效移除（Flat §19 反位移精神；反馈走 hover 背景叠层）
-  "appearance-none box-border inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-btn)] text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "appearance-none box-border inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-btn)] text-[length:var(--text-control)] font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -50,7 +50,7 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 rounded-[var(--radius-btn)] px-2 text-[length:var(--text-2xs)] has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1.5 rounded-[var(--radius-btn)] px-2.5 text-xs has-[>svg]:px-2",
         // v1.56：lg 内距 24→16（0.6×高→0.4×高，回归族比例；官方原值 px-6 偏肥且 Hub 消费极少）
-        lg: "h-10 rounded-[var(--radius-btn)] px-4 has-[>svg]:px-3.5",
+        lg: "h-10 rounded-[var(--radius-btn)] px-4 text-[length:var(--text-md)] has-[>svg]:px-3.5",
         icon: "size-8",
         "icon-xs": "size-6 rounded-[var(--radius-btn)] [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-7",

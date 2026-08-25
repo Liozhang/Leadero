@@ -73,7 +73,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           <Button
             variant="outline"
             size="default"
-            className="error-boundary-retry rounded-[var(--radius-md)] border border-solid border-[var(--action-primary)] bg-[var(--action-primary)] text-[var(--text-on-accent)] cursor-pointer text-[length:var(--text-base)]"
+            className="error-boundary-retry rounded-[var(--radius-btn)] border border-solid border-[var(--action-primary)] bg-[var(--action-primary)] text-[var(--text-on-accent)] cursor-pointer text-[length:var(--text-base)]"
             onClick={this.handleRetry}
           >
             {getString("btn-retry")}
