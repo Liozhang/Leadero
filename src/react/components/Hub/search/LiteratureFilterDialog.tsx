@@ -57,17 +57,20 @@ export interface LiteratureFilterValues {
   sectionCategory: string | undefined;
 }
 
-export const DEFAULT_LITERATURE_FILTERS: LiteratureFilterValues = {
-  includeLibrary: true,
-  selectedSources: [],
-  yearRange: "",
-  sortBy: "relevance",
-  maxResults: 20,
-  author: "",
-  journal: "",
-  useFullText: false,
-  sectionCategory: undefined,
-};
+function getDefaultLiteratureFilters(): LiteratureFilterValues {
+  const now = new Date().getFullYear();
+  return {
+    includeLibrary: true,
+    selectedSources: [],
+    yearRange: `${now - 10 + 1}-${now}`,
+    sortBy: "cited",
+    maxResults: 100,
+    author: "",
+    journal: "",
+    useFullText: false,
+    sectionCategory: undefined,
+  };
+}
 
 function sameSources(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((v) => b.includes(v));
@@ -76,29 +79,31 @@ function sameSources(a: string[], b: string[]): boolean {
 export function isDefaultLiteratureFilters(
   v: LiteratureFilterValues,
 ): boolean {
+  const def = getDefaultLiteratureFilters();
   return (
-    v.includeLibrary === DEFAULT_LITERATURE_FILTERS.includeLibrary &&
-    sameSources(v.selectedSources, DEFAULT_LITERATURE_FILTERS.selectedSources) &&
-    v.yearRange === DEFAULT_LITERATURE_FILTERS.yearRange &&
-    v.sortBy === DEFAULT_LITERATURE_FILTERS.sortBy &&
-    v.maxResults === DEFAULT_LITERATURE_FILTERS.maxResults &&
-    v.author === DEFAULT_LITERATURE_FILTERS.author &&
-    v.journal === DEFAULT_LITERATURE_FILTERS.journal &&
-    v.useFullText === DEFAULT_LITERATURE_FILTERS.useFullText &&
-    v.sectionCategory === DEFAULT_LITERATURE_FILTERS.sectionCategory
+    v.includeLibrary === def.includeLibrary &&
+    sameSources(v.selectedSources, def.selectedSources) &&
+    v.yearRange === def.yearRange &&
+    v.sortBy === def.sortBy &&
+    v.maxResults === def.maxResults &&
+    v.author === def.author &&
+    v.journal === def.journal &&
+    v.useFullText === def.useFullText &&
+    v.sectionCategory === def.sectionCategory
   );
 }
 
 /** 触发钮角标 / footer 右置计数：偏离默认值的维度数（每维计 1）。 */
 export function countActiveLiteratureFilters(v: LiteratureFilterValues): number {
+  const def = getDefaultLiteratureFilters();
   return (
     (v.includeLibrary ? 0 : 1) +
     (v.selectedSources.length > 0 ? 1 : 0) +
-    (v.yearRange !== DEFAULT_LITERATURE_FILTERS.yearRange ? 1 : 0) +
-    (v.sortBy !== DEFAULT_LITERATURE_FILTERS.sortBy ? 1 : 0) +
-    (v.maxResults !== DEFAULT_LITERATURE_FILTERS.maxResults ? 1 : 0) +
-    (v.author !== DEFAULT_LITERATURE_FILTERS.author ? 1 : 0) +
-    (v.journal !== DEFAULT_LITERATURE_FILTERS.journal ? 1 : 0) +
+    (v.yearRange !== def.yearRange ? 1 : 0) +
+    (v.sortBy !== def.sortBy ? 1 : 0) +
+    (v.maxResults !== def.maxResults ? 1 : 0) +
+    (v.author !== def.author ? 1 : 0) +
+    (v.journal !== def.journal ? 1 : 0) +
     (v.useFullText ? 1 : 0) +
     (v.sectionCategory != null ? 1 : 0)
   );
@@ -355,14 +360,14 @@ export function LiteratureFilterDialog({
                 <NumberField
                   value={values.maxResults}
                   min={1}
-                  max={50}
+                  max={100}
                   step={1}
                   className="hub-graph-filter-year-field"
                   aria-label={getString("lit-max-results")}
                   onChange={(v) =>
                     onChange({
                       ...values,
-                      maxResults: Math.max(1, Math.min(50, v ?? 20)),
+                      maxResults: Math.max(1, Math.min(100, v ?? 100)),
                     })
                   }
                 />
@@ -472,7 +477,7 @@ export function LiteratureFilterDialog({
               variant="outline"
               size="default"
               disabled={isDefaultLiteratureFilters(values)}
-              onClick={() => onChange({ ...DEFAULT_LITERATURE_FILTERS })}
+              onClick={() => onChange(getDefaultLiteratureFilters())}
             >
               {getString("hub-graph-filter-reset")}
             </Button>

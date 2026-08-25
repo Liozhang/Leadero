@@ -102,6 +102,7 @@ export const FEATURE_KEYS: Record<string, string> = {
 
 export function formatTokens(n: number): string {
   if (!n || !Number.isFinite(n)) return "0";
+  if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + "G";
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
   if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
   return String(n);

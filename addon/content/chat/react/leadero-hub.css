@@ -7,9 +7,8 @@
  * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）按规范提取；
  * 图谱视图类（hub-graph-*）按 GraphPane / UnifiedGraphCanvas 实际结构设计；
  * 研究功能区类（hub-research-*）为 ResearchPane / MethodSelector / ResearchTaskList 的
- * 容器布局与 method-card / notification 样式，TaskCard / 表单等子组件复用
- * leadero-research-dash.css 已有样式，此处不重复定义。其余功能模块的内容
- * 样式（stat-card / phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5。
+ * 容器布局与 method-card / notification 样式。
+ * 其余功能模块的内容样式（stat-card / phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5。
  *
  * 颜色 / 间距 / 字号一律用 var(--xxx)：
  *   - leadero token（--leadero-brand / --accent-* / --space-* / --text-* /
@@ -94,10 +93,17 @@
   min-height: 0;
   display: flex;
   overflow: hidden;
-  /* 原型对齐批（2026-08-25 裁决 #1）：内容区限宽照原型 .page max-width 980px；
-     需要全宽的 pane（图谱等）在各自容器加 max-w-none 豁免。 */
-  max-width: 980px;
-  margin-inline: auto;
+/* 2026-08-25 复审裁决（反转同日裁决 #1 的 980 限宽）：hub 为独立窗口（默认
+    1280×860，可拉大/最大化），整壳 980 居中在宽窗口下两侧大片留白且图谱/热力图
+    被压缩；页面默认占满主区。长文可读限宽由各 pane 自治承担：
+    discussion 780 / research 报告 800 / 文献页 800 / gallery 860（见各处登记）。 */
+}
+
+/* Hub 控件字号：14px 标准（原型对齐；2026-08-25 用户裁决） */
+.leadero-root .hub-content button,
+.leadero-root .hub-content input,
+.leadero-root .hub-content select {
+  font-size: var(--text-control);
 }
 
 /* keep-alive slot（P6：lazy mount + display 切换，挂载后不卸载保留状态） */
@@ -164,9 +170,20 @@
 }
 
 /* 左侧导航面板：稳定 208px（= --dash-nav-width），由 SidebarPane 组件渲染壳。
-   内容随选中状态上下文替换：未选中=最近节点列表 / 选中=关联节点列表。 */
+   内容随选中状态上下文替换：未选中=最近节点列表 / 选中=关联节点列表。
+   空态时保留占位并过渡到宽度 0，避免 EmptyState 全宽导致 canvas 突缩。 */
 .leadero-root .hub-graph-nav {
   flex-shrink: 0;
+  transition: width var(--transition-fast), min-width var(--transition-fast), opacity var(--transition-fast);
+}
+.leadero-root .hub-graph-nav-empty {
+  width: 0;
+  min-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding-top: 0;
+  padding-bottom: 0;
+  border: none;
 }
 
 .leadero-root .hub-graph-nav-list {
@@ -342,7 +359,7 @@
   background: var(--tooltip-bg-solid);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-md);
-  max-width: var(--tooltip-max-width);
+  max-width: var(--graph-tooltip-max-width);
 }
 
 .leadero-root .hub-graph-tooltip-title {
@@ -443,9 +460,7 @@
    hub-flow-btn 已迁移到 Button variant=subtle；hub-flow-feedback 已迁移到 Toast。 */
 
 /* ==================== Research Pane（ResearchPane / MethodSelector / ResearchTaskList） ==================== */
-/* 主区容器：在 hub-content 内，column 布局承载 notification 横幅 + 内容视图。
-   注意：TaskCard / EmptyResearchView / ActiveResearchView 等子组件自带
-   research-dash-* 样式（leadero-research-dash.css），此处只做 Hub 容器布局。 */
+/* 主区容器：在 hub-content 内，column 布局承载 notification 横幅 + 内容视图。 */
 .leadero-root .hub-research-pane {
   flex: 1;
   min-width: 0;
@@ -469,47 +484,8 @@
   z-index: var(--z-setup);
 }
 
-/* Hub 内研究报告：让 report 参与 flex 高度传播，content 区独立滚动，
- * 底部操作按钮始终可达。独立 ResearchDashboard 窗口不受影响（其父级已有 overflow-y:auto）。 */
-/* report 根容器在 Hub 里需自带 padding（独立窗口靠 research-dash-content 提供），
- * 否则 header/tabs/actions 贴边，与 active/new 视图不一致。 */
-.leadero-root .hub-research-pane .research-dash-report {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  padding: var(--space-4) var(--page-content-padding);
-  /* max-width:800px（research-dash.css:356）保持，居中报告内容 */
-  margin: 0 auto;
-  width: 100%;
-  box-sizing: border-box;
-}
-.leadero-root .hub-research-pane .research-dash-report-content {
-  overflow-y: auto; scrollbar-width: thin;
-  flex: 1;
-  min-height: 0;
-}
-/* Hub 内 report tabs + header + actions 不被 flex 压缩（只有 content 区滚动） */
-.leadero-root .hub-research-pane .research-dash-report-tabs,
-.leadero-root .hub-research-pane .research-dash-report-header,
-.leadero-root .hub-research-pane .research-dash-report-actions {
-  flex-shrink: 0;
-}
-
-/* Active research view (deep research)：在 Hub 里没有 research-dash-content 父级
- * 提供滚动（独立窗口有），active-main 需自己成为滚动容器，否则长内容
- * (FlowCard + StageWall + detail + actions) 会溢出 hub-research-pane
- * (overflow:hidden)，底部操作按钮永久不可达。
- * P2 fix: align-self:stretch 让主栏拉伸到父级高度，否则 flex-start 下
- * 主栏高度由内容决定，overflow-y:auto 永远不会触发。 */
-.leadero-root .hub-research-pane .research-dash-active-main {
-  overflow-y: auto; scrollbar-width: thin;
-  padding: var(--space-4) var(--page-content-padding);
-  align-self: stretch;
-}
-
 /* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
-   此处补 flex/overflow 让列表可滚动。TaskCard 自带 research-dash-task 样式。 */
+   此处补 flex/overflow 让列表可滚动。 */
 .leadero-root .hub-research-tasks {
   flex: 1;
   min-height: 0;
@@ -532,8 +508,7 @@
   color: var(--text-tertiary);
 }
 
-/* 方法选择器（MethodSelector）容器：
-   表单区（NewResearchForm）自带 research-dash-form 样式，此处只做 grid + spacing。 */
+/* 方法选择器（MethodSelector）容器：grid + spacing。 */
 .leadero-root .hub-research-method-selector {
   flex: 1;
   min-height: 0;
@@ -1026,8 +1001,8 @@
   border-top: 1px solid var(--hub-row-divider);
 }
 .leadero-root .hub-following-avatar {
-  width: var(--space-8);
-  height: var(--space-8);
+  width: var(--avatar-size);
+  height: var(--avatar-size);
   border-radius: var(--radius-sharp);
   background: transparent;
   color: var(--text-secondary);
@@ -1166,10 +1141,13 @@
 }
 
 /* 文献页（hub-lit-page）：自带完整 scroll 骨架（h-full + overflow:hidden +
- * 结果列表区 flex-1 滚动），slot 清零 padding/overflow 让它自管。 */
+ * 结果列表区 flex-1 滚动），slot 清零 padding/overflow 让它自管。
+ * 2026-08-25 铺满裁决（二次反转）：全局可读限宽档退役（tokens 同名墓碑注），
+ * 本页与网格型页面一致自然铺满；行宽由条目自身布局保证。 */
 .leadero-root .hub-lit-page {
   flex: 1;
   min-height: 0;
+  width: 100%;
 }
 
 .leadero-root .hub-search-slot.is-self-scroll {
@@ -1277,9 +1255,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* 文本型内容（gap 描述 + 建议行动）限宽，宽屏下保持可读行宽。
-     标准 readable-max-width 档（780px）。 */
-  max-width: var(--readable-max-width);
 }
 /* v1.36 页头退役：gaps 工具行直接作为页首行（计数+刷新） */
 .leadero-root .leadero-brain-gaps-toolbar {
@@ -1398,7 +1373,6 @@
 .leadero-root .leadero-brain-anatomy-toolbar .leadero-brain-anatomy-search {
   flex: 1;
   width: auto;
-  max-width: var(--readable-max-width);
 }
 .leadero-root .leadero-brain-anatomy-list {
   list-style: none;
@@ -1865,6 +1839,33 @@
   margin: 0;
 }
 
+/* 可折叠节头（2026-08-25 图谱筛选密度裁决）：低频精筛维度默认收起，
+   激活值强制展开（TSX FoldSection 保证）。宿主为 ghost Button（ui-adoption
+   守卫要求 Base UI 封装），此处压平其盒模型只留 overline 标题 + 旋转 chevron；
+   hover 灯罩保留——折叠头的可点击暗示。 */
+.leadero-root .hub-graph-filter-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.leadero-root .hub-graph-filter-fold-chevron {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+.leadero-root .hub-graph-filter-section-toggle.is-open .hub-graph-filter-fold-chevron {
+  transform: rotate(180deg);
+}
+
 /* 置信度 slider（PR-4 新增维度） */
 .leadero-root .hub-graph-filter-slider {
   display: flex;
@@ -1949,7 +1950,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: var(--hub-nav-width) 1fr;
+  grid-template-columns: var(--dash-nav-width) 1fr;
 }
 
 .leadero-root .hub-settings-nav {
@@ -2061,8 +2062,6 @@
 }
 
 .leadero-root .hub-settings-section-slot {
-  max-width: var(--readable-max-width);
-  margin: 0 auto;
   animation: hub-pane-enter 0.2s var(--ease-decelerate);
 }
 .leadero-root .hub-settings-section-slot.hidden {
@@ -2962,6 +2961,9 @@
   color: var(--text-tertiary);
 }
 
+
+/* dialog-bg 契约下放（2026-08-25 五问审计批）：单消费组件 token 本地化 */
+.leadero-root { --dialog-bg: var(--card-bg); }
 .leadero-root .hub-shortcut-capture-modal {
   background: var(--dialog-bg);
   border-radius: var(--radius-lg); /* 对话框档：xl 保留给未来大浮层 */
@@ -3173,6 +3175,8 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+/* html 容器：单子元素（MarkdownRenderer），prose 基座自带排版，
+   无需容器样式；TSX 的 hub-dashboard-html 类名仅作语义锚点。 */
 .leadero-root .hub-dashboard-paper-card {
   display: flex;
   flex-direction: column;

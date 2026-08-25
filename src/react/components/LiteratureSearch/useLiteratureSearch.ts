@@ -60,10 +60,11 @@ export function useLiteratureSearch() {
   const [searchSourceCount, setSearchSourceCount] = useState(0);
 
   // Filters state
-  const [yearRange, setYearRange] = useState("");
+  const now = new Date().getFullYear();
+  const [yearRange, setYearRange] = useState(`${now - 10 + 1}-${now}`);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<string>("relevance");
-  const [maxResults, setMaxResults] = useState(20);
+  const [sortBy, setSortBy] = useState<string>("cited");
+  const [maxResults, setMaxResults] = useState(100);
   const [authorFilter, setAuthorFilter] = useState("");
   const [journalFilter, setJournalFilter] = useState("");
 
@@ -178,10 +179,10 @@ export function useLiteratureSearch() {
     setImportResults(new Map());
     setExpandedKeys(new Set());
     setTranslationResults(new Map());
-    setYearRange("");
+    setYearRange(`${now - 10 + 1}-${now}`);
     setSelectedSources([]);
-    setSortBy("relevance");
-    setMaxResults(20);
+    setSortBy("cited");
+    setMaxResults(100);
     setAuthorFilter("");
     setJournalFilter("");
     // If a search is in flight, also tell the Bridge to stop iterating

@@ -13,10 +13,12 @@
 
 import React, { useMemo } from "react";
 import {
+  CheckCircle2,
   ChevronRight,
   FileText,
   FlaskConical,
   MessagesSquare,
+  XCircle,
 } from "lucide-react";
 import type { HubFunc } from "./hubTypes";
 import { getString, formatRelativeTime } from "../../utils/locale";
@@ -27,6 +29,7 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Spinner } from "@/components/ui/Spinner";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
 import {
@@ -77,6 +80,11 @@ interface AssistantAction {
   promptKey: FluentMessageId;
 }
 
+// P0 fix: inline payload objects cause useHubResource refresh to change
+// reference every render → mount useEffect re-fires → infinite loop.
+// Extract to module-level constant so the reference is stable.
+const HOME_ACTIVITY_EVENTS_PAYLOAD = { limit: 3 } as const;
+
 const ASSISTANT_ACTIONS: AssistantAction[] = [
   {
     soulId: "synthesis-agent",
@@ -106,7 +114,7 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
  * 每节上下 24px + 节间 1px 线（节间总空隙 49px）；首节无线（pt 保留，
  * 与容器 pt-8 组成 56px 顶部，同原型 .page padding s8）。 */
 const SECTION_STYLE =
-  "border-t border-[var(--hub-hairline)] py-[var(--space-6)] first:border-t-0";
+  "border-t border-[var(--hub-hairline)] py-[var(--space-6)] first:border-t-0 first:pt-0";
 
 export interface HomePaneProps {
   isActive?: boolean;
@@ -178,10 +186,10 @@ function ReadinessCard({
           return (
             <div
               key={r.feature}
-              className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] py-[var(--space-1-5)] px-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
+              className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] py-[var(--space-2)] px-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
             >
               <div
-                className="w-[var(--icon-lg)] h-[var(--icon-lg)] rounded-[var(--radius-xs)] border border-[var(--hub-border-card)] shrink-0"
+                className="w-[var(--space-8)] h-[var(--space-8)] rounded-[var(--radius-sharp)] border border-[var(--hub-hairline)] shrink-0"
                 aria-hidden="true"
               />
               <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
@@ -253,7 +261,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
       detectedAt: number;
     }>;
   }>("unifiedTracking.getEvents", {
-    payload: { limit: 3 },
+    payload: HOME_ACTIVITY_EVENTS_PAYLOAD,
     isActive,
     timeoutMs: HUB_RESOURCE_TIMEOUT_MS,
   });
@@ -263,10 +271,27 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
     (sessions ?? []).slice(0, 3).forEach((s, i) => {
       const topic = s.topicName?.trim();
       const statusKey = RESEARCH_STATUS_LABEL[s.status ?? ""];
+      const isRunning = ["running", "executing", "planning", "responding"].includes(
+        s.status ?? "",
+      );
+      const isCompleted = s.status === "completed";
+      const isFailed = ["failed", "cancelled"].includes(s.status ?? "");
       list.push({
         key: `research-${s.id ?? i}`,
         ts: s.updatedAt ?? s.createdAt ?? 0,
-        icon: (
+        icon: isRunning ? (
+          <Spinner size={14} className="shrink-0" />
+        ) : isCompleted ? (
+          <CheckCircle2
+            aria-hidden="true"
+            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--signal-green)] shrink-0"
+          />
+        ) : isFailed ? (
+          <XCircle
+            aria-hidden="true"
+            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--signal-red)] shrink-0"
+          />
+        ) : (
           <FlaskConical
             aria-hidden="true"
             className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--text-secondary)] shrink-0"
@@ -493,7 +518,7 @@ export function HomePane({
           避免节间线落在零高度空容器上） */}
       {(showFocus || showReadiness) && (
         <div
-          className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-6)] items-start ${SECTION_STYLE}`}
+          className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-10)] items-start ${SECTION_STYLE}`}
         >
           {showFocus && (
             <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
@@ -571,7 +596,7 @@ export function HomePane({
         <div>
           <Button
             variant="ghost"
-            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left min-w-0"
+            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-0 text-left min-w-0"
             onClick={() => onSwitchFunc?.("discuss")}
           >
             <MessagesSquare

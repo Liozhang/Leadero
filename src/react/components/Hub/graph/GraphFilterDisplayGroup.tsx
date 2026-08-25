@@ -8,8 +8,10 @@
  * @module react/components/Hub/graph/GraphFilterDisplayGroup
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { Icon } from "../../../utils/icons";
+import Button from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Slider } from "@/components/ui/slider";
 import { NumberField } from "@/components/ui/number-field";
@@ -39,6 +41,44 @@ interface DisplayGroupProps {
   /** keyword 本地输入值（受控；300ms 防抖上抛在父级） */
   keywordInput: string;
   onKeywordInput: (next: string) => void;
+}
+
+/**
+ * 可折叠筛选节：低频精筛维度（领域/置信度/共现/阅读状态/标注）默认收起，
+ * 过滤器有激活值时强制展开——「设了筛选却被藏起来」不会发生。
+ * 高频主维度（知识类型/层级/年份/关键词/边类型）保持常开，不引入折叠噪音。
+ */
+function FoldSection({
+  title,
+  active,
+  children,
+}: {
+  title: string;
+  active: boolean;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const [open, setOpen] = useState(active);
+  useEffect(() => {
+    if (active) setOpen(true);
+  }, [active]);
+  return (
+    <section className="hub-graph-filter-section">
+      <Button
+        variant="ghost"
+        className={`hub-graph-filter-section-toggle${open ? " is-open" : ""}`}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="hub-graph-filter-section-title">{title}</span>
+        <Icon
+          name="chevronDown"
+          size={12}
+          className="hub-graph-filter-fold-chevron"
+        />
+      </Button>
+      {open && children}
+    </section>
+  );
 }
 
 export function GraphFilterDisplayGroup({
@@ -293,10 +333,10 @@ export function GraphFilterDisplayGroup({
 
       {/* 领域（concept/cross 层 domain 白名单） */}
       {domainOptions.length > 0 && (
-        <section className="hub-graph-filter-section">
-          <div className="hub-graph-filter-section-title">
-            {getString("hub-graph-filter-domains")}
-          </div>
+        <FoldSection
+          title={getString("hub-graph-filter-domains")}
+          active={filter.domains.length > 0}
+        >
           <ToggleGroup
             variant="filter"
             multiple
@@ -311,14 +351,14 @@ export function GraphFilterDisplayGroup({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </section>
+        </FoldSection>
       )}
 
       {/* 最低置信度 */}
-      <section className="hub-graph-filter-section">
-        <div className="hub-graph-filter-section-title">
-          {getString("hub-graph-filter-min-confidence")}
-        </div>
+      <FoldSection
+        title={getString("hub-graph-filter-min-confidence")}
+        active={filter.minConfidence != null}
+      >
         <div className="hub-graph-filter-slider">
           <div className="flex-1 min-w-0">
             <Slider
@@ -345,14 +385,14 @@ export function GraphFilterDisplayGroup({
               : getString("hub-graph-filter-min-confidence-off")}
           </span>
         </div>
-      </section>
+      </FoldSection>
 
       {/* 最小共现次数（仅 bibliometric 层有数据时显示） */}
       {hasBibliometricNodes && (
-        <section className="hub-graph-filter-section">
-          <div className="hub-graph-filter-section-title">
-            {getString("hub-graph-filter-min-co-occurrence")}
-          </div>
+        <FoldSection
+          title={getString("hub-graph-filter-min-co-occurrence")}
+          active={filter.minCoOccurrence != null}
+        >
           <div className="hub-graph-filter-slider">
             <div className="flex-1 min-w-0">
               <Slider
@@ -375,15 +415,15 @@ export function GraphFilterDisplayGroup({
                 : getString("hub-graph-filter-min-confidence-off")}
             </span>
           </div>
-        </section>
+        </FoldSection>
       )}
 
       {/* 阅读状态（仅 paper 层有数据时显示） */}
       {hasPaperNodes && (
-        <section className="hub-graph-filter-section">
-          <div className="hub-graph-filter-section-title">
-            {getString("hub-graph-filter-read-status")}
-          </div>
+        <FoldSection
+          title={getString("hub-graph-filter-read-status")}
+          active={filter.readStatus.length > 0}
+        >
           <ToggleGroup
             variant="filter"
             multiple
@@ -398,12 +438,15 @@ export function GraphFilterDisplayGroup({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </section>
+        </FoldSection>
       )}
 
       {/* 标注状态（仅 paper 层有数据时显示） */}
       {hasPaperNodes && (
-        <section className="hub-graph-filter-section">
+        <FoldSection
+          title={getString("hub-graph-filter-annotations-only")}
+          active={filter.hasAnnotations === true}
+        >
           <div className="hub-graph-filter-switch">
             <Switch
               checked={filter.hasAnnotations === true}
@@ -417,7 +460,7 @@ export function GraphFilterDisplayGroup({
             />
             <div>{getString("hub-graph-filter-annotations-only")}</div>
           </div>
-        </section>
+        </FoldSection>
       )}
     </div>
   );

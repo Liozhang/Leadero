@@ -2,8 +2,10 @@
  * GraphPane — 图谱功能区主区。
  *
  * 职责：
- * - 视图模式单选（concept/paper/cross/relationship/bibliometric），每次仅激活一种视图
- * - 按 viewMode 拉取 1 套数据 → adapter 转换 → 传入 UnifiedGraphCanvas
+ * - 图层多选叠加（concept/paper/cross/relationship/bibliometric，2026-08-25
+ *   裁决：单选改多选；至少保留一层，全部取消是 no-op）
+ * - 按 activeLayers 并发拉取各层数据 → adapter 转换 → 合并传入 UnifiedGraphCanvas
+ *   （层间无连线：各层节点同屏共存、各自成岛，跨层边未定义）
  * - 选中节点详情面板（onNodeClick → selectedNodeId）：label/layer/confidence/year
  *   + 流转操作（复制 / 展开 concept 到 paper/cross 图层 / 切到 research 功能区）
  * - loading/empty 状态
@@ -77,7 +79,11 @@ export function GraphPane({
   isActive = true,
 }: Props): React.ReactElement {
   const toast = useToast();
-  const [viewMode, setViewMode] = useState<GraphLayer>(() => "concept");
+  // 图层多选叠加（2026-08-25 裁决）：activeLayers 是唯一状态源（Set 引用
+  // 每次变化都新建，驱动 useGraphData 的拉取 effect）。
+  const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(
+    () => new Set<GraphLayer>(["concept"]),
+  );
   // 图谱数据范围（Level 1 scope filter）：替代原硬编码 RECENT_DAYS=30
   const [scope, setScope] = useState<GraphScope>(DEFAULT_SCOPE);
   // 图谱过滤（漏斗弹窗触发；切换视图时重置）
@@ -85,12 +91,6 @@ export function GraphPane({
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   // 选中节点 id；切换视图/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-
-  // 从 viewMode 派生 activeLayers（兼容现有 API）
-  const activeLayers = useMemo(
-    () => new Set<GraphLayer>([viewMode]),
-    [viewMode],
-  );
 
   const { data, loading, layerErrors, setLayerErrors, fetchData, rendererType } =
     useGraphData({ activeLayers, scope, isActive });
@@ -103,6 +103,21 @@ export function GraphPane({
     );
   }, [data.nodes]);
 
+  // 命令面板 action：palette 选中「图谱筛选」时触发（hub:palette-action 自定义事件）。
+  // 仅当前页激活时响应，避免非激活 GraphPane 被意外打开。
+  React.useEffect(() => {
+    if (!isActive) return;
+    function handlePaletteAction(e: Event) {
+      const detail = (e as CustomEvent<{ action?: string }>).detail;
+      if (detail?.action === "graph-filter") {
+        setFilterDialogOpen(true);
+      }
+    }
+    window.addEventListener("hub:palette-action", handlePaletteAction);
+    return () =>
+      window.removeEventListener("hub:palette-action", handlePaletteAction);
+  }, [isActive]);
+
   // 过滤结果：被 dim 的节点 id / 边索引，传给 UnifiedGraphCanvas 控制透明度
   const { dimmedNodeIds, dimmedEdgeIndices } = useMemo(
     () => applyGraphFilter(data, filter),
@@ -113,27 +128,29 @@ export function GraphPane({
     ? (data.nodes.find((n) => n.id === selectedNodeId) ?? null)
     : null;
 
-  // 关联节点：选中节点的邻居（去重，排除自身）
-  const relatedNodes = useMemo(
-    () =>
-      selectedNodeId
-        ? [
-            ...new Set(
-              data.edges
-                .filter(
-                  (e) =>
-                    e.source === selectedNodeId || e.target === selectedNodeId,
-                )
-                .flatMap((e) =>
-                  e.source === selectedNodeId ? [e.target] : [e.source],
-                ),
-            ),
-          ]
-            .map((id) => data.nodes.find((n) => n.id === id))
-            .filter((n): n is UnifiedGraphNode => !!n)
-        : [],
-    [data.edges, data.nodes, selectedNodeId],
-  );
+  // 关联节点：选中节点的邻居（去重，排除自身）。预建 nodeMap 避免 O(edges×nodes) 扫描。
+  const nodeMap = useMemo(() => {
+    const m = new Map<string, UnifiedGraphNode>();
+    for (const n of data.nodes) m.set(n.id, n);
+    return m;
+  }, [data.nodes]);
+
+  const relatedNodes = useMemo(() => {
+    if (!selectedNodeId) return [];
+    const seen = new Set<string>([selectedNodeId]);
+    const result: UnifiedGraphNode[] = [];
+    for (const e of data.edges) {
+      const neighborId =
+        e.source === selectedNodeId ? e.target : e.source;
+      if (seen.has(neighborId)) continue;
+      const node = nodeMap.get(neighborId);
+      if (node) {
+        seen.add(neighborId);
+        result.push(node);
+      }
+    }
+    return result;
+  }, [data.edges, nodeMap, selectedNodeId]);
 
   // 最近节点：图内全部节点（未选中时左栏展示）。fetchData 按 sinceDays 拉取，
   // 数组顺序已隐含时间近度，取 top-30 即可（左栏导航密度上限）。
@@ -173,7 +190,9 @@ export function GraphPane({
     if (selectedNode.layer === "concept") {
       items.push({
         label: getString("hub-flow-cross-entities"),
-        onClick: () => setViewMode("cross"),
+        // 多选叠加语义下为「加层」不换层：概念层保持可见，同屏看它的跨域实体
+        onClick: () =>
+          setActiveLayers((prev) => new Set(prev).add("cross")),
       });
     }
     items.push(
@@ -206,6 +225,22 @@ export function GraphPane({
           }).catch(() => toast.error(getString("hub-flow-failed")));
         },
       },
+      {
+        label: getString("hub-flow-remove-from-graph"),
+        danger: true,
+        onClick: () => {
+          void hubRequest("graph.removeNode", {
+            id: selectedNode.id,
+            layer: selectedNode.layer,
+          })
+            .then(() => {
+              setSelectedNodeId(null);
+              void fetchData();
+              toast.success(getString("hub-flow-remove-from-graph-done") || getString("hub-flow-failed"));
+            })
+            .catch(() => toast.error(getString("hub-flow-failed")));
+        },
+      },
     );
     return items;
   }, [selectedNode, onSwitchFunc, toast]);
@@ -218,16 +253,17 @@ export function GraphPane({
     layerErrors.length < activeLayers.size;
 
   return (
-    <div className="hub-graph-pane">
-      {/* 图层切换 — ToggleGroup filter 变体（单选），与 GraphFilterDialog
-          同一视觉语言（色点保留）；原散排 Chip 是全 Hub 视图单选的唯一例外。 */}
+    <div className="hub-graph-pane max-w-none">
+      {/* 图层切换 — ToggleGroup filter 变体（多选叠加，2026-08-25 裁决；至少保留
+          一层），与 GraphFilterDialog 同一视觉语言（色点保留）。 */}
       <div className="hub-graph-layers">
         <ToggleGroup
           variant="filter"
-          multiple={false}
-          value={[viewMode]}
+          multiple={true}
+          value={Array.from(activeLayers)}
           onValueChange={(v) => {
-            if (v.length) setViewMode(v[0] as typeof viewMode);
+            // 清到最后一个 chip 的取消动作是 no-op，避免空画布
+            if (v.length) setActiveLayers(new Set(v as GraphLayer[]));
           }}
           aria-label={getString("hub-graph-layers")}
         >
@@ -264,7 +300,9 @@ export function GraphPane({
         >
           <Icon name="refresh" size={ICON.md} />
         </Button>
-        {activeLayers.has("bibliometric") && !loading && data.nodes.length > 0 && (
+        {/* export 全层可见（可发现性）：bibliometric 未激活时点击给 info 提示，
+            避免「其他图层找不到导出」——VOSviewer 仅文献计量层有格式意义 */}
+        {!loading && data.nodes.length > 0 && (
           <Button
             variant="ghost"
             size="icon"
@@ -273,6 +311,10 @@ export function GraphPane({
             tooltip={getString("hub-graph-export-vosviewer")}
             disabled={loading}
             onClick={() => {
+              if (!activeLayers.has("bibliometric")) {
+                toast.info(getString("hub-graph-export-needs-bibliometric"));
+                return;
+              }
               void hubRequest<string>("zotero.exportBibliometricGraphVOSviewer", {
                 sinceDays: scope.sinceDays ?? undefined,
                 collections: scope.collections,
@@ -337,51 +379,55 @@ export function GraphPane({
             silently refreshes in the background to avoid flashing the overlay over
             already-rendered graph data. */}
         {/* 左侧：稳定左栏 — 上下文替换（未选中=最近节点 / 选中=关联节点），纯导航。
-         * 空数据时隐藏整栏（让 EmptyState 居中全宽，避免 220px 纯浪费）。 */}
-        {!isEmpty && (
-          <SidebarPane
-            title={
-              selectedNode
-                ? getString("hub-graph-info-related-nodes")
-                : getString("hub-graph-info-recent-nodes")
-            }
-            className="hub-graph-nav"
-          >
-            <div className="hub-graph-nav-list">
-              {(selectedNode ? relatedNodes : recentNodes).map((n) => (
-                <Button
-                  key={n.id}
-                  variant="ghost"
-                  size="sm"
-                  className={`hub-graph-nav-item${n.id === selectedNodeId ? " is-active" : ""}`}
-                  aria-current={n.id === selectedNodeId ? "true" : undefined}
-                  onClick={() => setSelectedNodeId(n.id)}
-                  tooltip={n.label}
-                >
-                  <span className="hub-graph-nav-item-name">{n.label}</span>
-                  {n.layer && (
-                    <span className="hub-graph-nav-item-type">
-                      {getString(
-                        VIEW_MODES.find((l) => l.key === n.layer)?.labelKey ??
-                          "hub-graph-layer-concept",
-                      )}
-                    </span>
-                  )}
-                </Button>
-              ))}
-              {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
-                <EmptyState
-                  className="usage-empty-compact"
-                  desc={
-                    selectedNode
-                      ? getString("hub-graph-info-no-related")
-                      : getString("hub-graph-info-no-recent")
-                  }
-                />
-              )}
-            </div>
-          </SidebarPane>
-        )}
+         * 空数据时保留占位（宽度/透明度过渡），避免 EmptyState 全宽时 canvas 突缩。 */}
+        <SidebarPane
+          title={
+            selectedNode ? (
+              getString("hub-graph-info-related-nodes")
+            ) : (
+              // 排序语义显式化：数组顺序隐含时间近度（fetchData 按 sinceDays 拉取），
+              // 悬停标题提示，避免「最近=什么维度」的猜测。
+              <span title={getString("hub-graph-info-recent-nodes-hint")}>
+                {getString("hub-graph-info-recent-nodes")}
+              </span>
+            )
+          }
+          className={`hub-graph-nav${isEmpty ? " hub-graph-nav-empty" : ""}`}
+        >
+          <div className="hub-graph-nav-list">
+            {(selectedNode ? relatedNodes : recentNodes).map((n) => (
+              <Button
+                key={n.id}
+                variant="ghost"
+                size="sm"
+                className={`hub-graph-nav-item${n.id === selectedNodeId ? " is-active" : ""}`}
+                aria-current={n.id === selectedNodeId ? "true" : undefined}
+                onClick={() => setSelectedNodeId(n.id)}
+                tooltip={n.label}
+              >
+                <span className="hub-graph-nav-item-name">{n.label}</span>
+                {n.layer && (
+                  <span className="hub-graph-nav-item-type">
+                    {getString(
+                      VIEW_MODES.find((l) => l.key === n.layer)?.labelKey ??
+                        "hub-graph-layer-concept",
+                    )}
+                  </span>
+                )}
+              </Button>
+            ))}
+            {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
+              <EmptyState
+                className="usage-empty-compact"
+                desc={
+                  selectedNode
+                    ? getString("hub-graph-info-no-related")
+                    : getString("hub-graph-info-no-recent")
+                }
+              />
+            )}
+          </div>
+        </SidebarPane>
 
         {/* 中间：Canvas 区 */}
         <div className="hub-graph-canvas-wrap">
@@ -462,7 +508,10 @@ export function GraphPane({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setViewMode("paper")}
+                      onClick={() =>
+                        // 同上：加层不换层，论文与概念同屏
+                        setActiveLayers((prev) => new Set(prev).add("paper"))
+                      }
                     >
                       <Icon name="fileText" size={ICON.base} />
                       {getString("hub-flow-related-papers")}
@@ -513,6 +562,13 @@ export function GraphPane({
                   {selectedNode.year != null && (
                     <span>{selectedNode.year}</span>
                   )}
+                  {selectedNode.layer === 'paper' &&
+                    selectedNode.citationCount != null && (
+                      <span>
+                        {getString("hub-graph-detail-citation-count")}:{" "}
+                        {selectedNode.citationCount}
+                      </span>
+                    )}
                   {selectedNode.layer === 'bibliometric' &&
                     selectedNode.weight != null && (
                       <span>

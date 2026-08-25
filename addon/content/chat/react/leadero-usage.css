@@ -8,7 +8,10 @@
 /* ── Dashboard Layout (single-page) ── */
 .leadero-root .usage-dashboard {
   /* v1.52 二轮：独立壳 100vh/自滚动退役（唯一消费点=Hub hub-stats-pane；
-     基座即 Hub 合法形态——flex 子项 + §18 滚动内容配方，覆盖规则不再需要） */
+     基座即 Hub 合法形态——flex 子项 + §18 滚动内容配方，覆盖规则不再需要）。
+     2026-08-25 铺满裁决：hub-content 不再限宽（980→铺满），stats 页面
+     跟随 Hub 统一形态，由外层 hub-content padding 控制水平留白。
+     热力图自带 overflow-x，窄窗口不受影响。 */
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -21,10 +24,6 @@
   overflow-x: hidden;
   scrollbar-width: thin;
   width: 100%;
-  /* 居中容器：宽窗口下条形/卡片不再被拉满（对齐 mockup max-w-6xl 的可读性收益）；
-     热图自带 overflow-x，窄窗口不受影响 */
-  max-width: 1152px;
-  margin-inline: auto;
   box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -49,8 +48,8 @@
   gap: var(--space-8);
   align-items: start;
 }
-/* 窄窗塌成单列（Hub iframe 最小 900 − 侧栏 − padding 后的保险） */
-@media (max-width: 640px) {
+/* 窄窗塌成单列（与 profile 三栏断点 950px / 侧栏隐藏 768px 对齐） */
+@media (max-width: 950px) {
   .leadero-root .usage-cards-duo { grid-template-columns: 1fr; }
 }
 .leadero-root .usage-cards-col {
@@ -85,6 +84,7 @@
   gap: var(--space-4);
   flex-wrap: wrap;
   margin-top: var(--space-3);
+  min-width: 0; /* 防御：父级 flex 容器下允许收缩 */
 }
 .leadero-root .usage-heatmap-legend-group .usage-heatmap-legend {
   margin-top: 0; /* 组容器接管顶部间距 */
@@ -300,10 +300,10 @@
 
 /* ── Breakdown: Summary Bar ── */
 .leadero-root .usage-summary-bar {
-  height: var(--space-1);
+  height: var(--space-2);
   border-radius: var(--radius-pill);
   background: transparent;
-  overflow: hidden;
+  overflow: visible; /* tooltip 不被裁切 */
   display: flex;
 }
 
@@ -313,10 +313,31 @@
   transition: opacity var(--transition-fast);
   flex: 1;
   min-width: 0;
+  position: relative; /* tooltip 定位锚点 */
 }
 
-.leadero-root .usage-summary-segment:hover {
-  opacity: 0.75;
+.leadero-root .usage-summary-segment::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: var(--hub-bg-page);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-tooltip);
+}
+
+.leadero-root .usage-summary-segment:hover::after {
+  opacity: 1;
 }
 
 /* ── Breakdown: Bar Rows ── */
@@ -340,9 +361,8 @@
 .leadero-root .usage-model-trow {
   border-bottom: 1px solid var(--hub-row-divider); /* v1.52 S12 */
   display: grid;
-  /* minmax(0,...)：允许列宽收缩到内容宽度以下，让长模型名触发 ellipsis，
-     否则首列 auto 撑开把最右侧 total 列挤出可视区（被 overflow:hidden 裁切）。 */
-  grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+  /* Total 列为扫描目标，略宽于其他数值列 */
+  grid-template-columns: minmax(0,2fr) minmax(0,0.9fr) minmax(0,0.9fr) minmax(0,0.9fr) minmax(0,1.4fr);
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-3);
   align-items: center;
@@ -399,6 +419,48 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .usage-bar-row:hover { background-color: var(--hub-bg-hover); }
+
+/* ── Split layout: left visual bar + right fixed data column ──
+   UsageBreakdownSection bar rows (non-model views) only.
+   Left side = proportional bar chart (flex: 1, min-width: 0),
+   Right side = formatted tokens/calls (flex-shrink: 0, no truncation). */
+.leadero-root .usage-bar-row--split {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+.leadero-root .usage-bar-row--split .usage-bar-visual {
+  flex: 1;
+  min-width: 0;
+}
+.leadero-root .usage-bar-row--split .usage-bar-data {
+  flex-shrink: 0;
+  text-align: right;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-0-5);
+}
+/* Override truncation inside data column — allow full display, but cap width
+   so extreme long titles don't push the row past the viewport. */
+.leadero-root .usage-bar-row--split .usage-bar-data .usage-bar-name,
+.leadero-root .usage-bar-row--split .usage-bar-data .usage-bar-meta {
+  overflow: visible;
+  text-overflow: clip;
+  min-width: fit-content;
+  max-width: 50%;
+}
+.leadero-root .usage-bar-row--split .usage-bar-data .usage-bar-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+.leadero-root .usage-bar-row--split .usage-bar-data .usage-bar-meta {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
 
 .leadero-root .usage-bar-label-row {
   display: grid;
