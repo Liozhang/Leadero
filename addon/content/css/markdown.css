@@ -95,7 +95,7 @@
 /* Viewport (scrollable area for diagram) */
 .leadero-markdown .mermaid-viewport {
   overflow: auto;
-  max-height: var(--mermaid-viewport-max-h, 360px);
+  max-height: 360px;
 }
 
 /* Display iframe — renders SVG directly via innerHTML */
@@ -114,7 +114,7 @@
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
   background: var(--border-subtle);
-  max-height: var(--mermaid-source-max-h, 160px);
+  max-height: 160px;
   overflow: auto;
 }
 

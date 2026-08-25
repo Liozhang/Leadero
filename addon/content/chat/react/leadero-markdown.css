@@ -452,3 +452,144 @@
   margin-right: 0.5em;
   vertical-align: middle;
 }
+
+/* ── Mermaid diagram styles（合并自 addon/content/css/markdown.css） ── */
+.leadero-root .leadero-markdown .mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1em 0;
+  overflow-x: auto;
+  padding: 0.75em;
+  border-radius: var(--radius-md);
+}
+
+.leadero-root .leadero-markdown .mermaid-error {
+  display: block;
+  background: var(--signal-red-bg);
+  padding: 0.75em;
+  border-radius: var(--radius-md);
+  font-family: monospace;
+  color: var(--signal-red);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.leadero-root .leadero-markdown .mermaid svg {
+  max-width: none;
+  height: auto;
+}
+
+/* ── Mermaid interactive container ── */
+
+.leadero-root .leadero-markdown .mermaid-container {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin: var(--space-3) 0;
+  background: var(--card-bg);
+}
+
+/* Toolbar */
+.leadero-root .leadero-markdown .mermaid-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-1-25) var(--space-2);
+  background: var(--border-subtle);
+}
+
+.leadero-root .leadero-markdown .mermaid-toolbar button {
+  padding: var(--space-0-5) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  line-height: var(--leading-comfortable);
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .leadero-markdown .mermaid-toolbar button:hover {
+  background: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.leadero-root .leadero-markdown .mermaid-toolbar button:active {
+  background: var(--text-tertiary);
+}
+
+/* Zoom group */
+.leadero-root .leadero-markdown .mermaid-zoom-btn {
+  min-width: var(--space-5);
+  text-align: center;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-sm);
+}
+
+/* Action buttons */
+.leadero-root .leadero-markdown .mermaid-action-btn {
+  font-size: var(--text-2xs);
+  color: var(--text-secondary);
+}
+
+/* Viewport (scrollable area for diagram) */
+.leadero-root .leadero-markdown .mermaid-viewport {
+  overflow: auto;
+  max-height: 360px;
+}
+
+/* Display iframe — renders SVG directly via innerHTML */
+.leadero-root .leadero-markdown .mermaid-iframe {
+  border: none;
+  width: 100%;
+  display: block;
+}
+
+/* Source code view */
+.leadero-root .leadero-markdown .mermaid-source-view {
+  padding: var(--space-3);
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  background: var(--border-subtle);
+  max-height: 160px;
+  overflow: auto;
+}
+
+.leadero-root .leadero-markdown .mermaid-source-view code {
+  font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* ── Mermaid error display ── */
+
+.leadero-root .leadero-markdown .mermaid-error pre {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap;
+  font-size: var(--text-xs);
+}
+
+.leadero-root .leadero-markdown .mermaid-error-msg {
+  font-size: var(--text-2xs);
+  color: var(--signal-red);
+}
+
+/* ── Mermaid toolbar spacer (flex: 1) ── */
+
+.leadero-root .leadero-markdown .mermaid-toolbar-spacer {
+  flex: 1;
+}
+
+/* ── Mermaid zoom target (transition) ── */
+
+.leadero-root .leadero-markdown .mermaid-zoom-target {
+  transition: transform 0.15s ease;
+}
+
+/* ── Mermaid viewport hidden state (showCode active) ── */
+
+.leadero-root .leadero-markdown .mermaid-viewport-hidden {
+  display: none;
+}

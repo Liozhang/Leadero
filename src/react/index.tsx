@@ -38,7 +38,6 @@ import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-resea
 // when the standalone Discovery dashboard was deleted.
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import twCss from "../../addon/content/chat/react/tw.css";
-import markdownCss from "../../addon/content/css/markdown.css";
 import { safeDebug } from "../utils/logger";
 // github.css (markdown-body 主题) 已于 2026-08-15 内容区换血时退役：
 // 官方 @tailwindcss/typography prose 基座 + leadero-markdown.css 学术层取代。
@@ -79,7 +78,6 @@ try {
     leaderoMarkdownCss,
     leaderoUsageCss,
     leaderoResearchDashCss,
-    markdownCss,
     leaderoHubCss,
     twCss,
   );
