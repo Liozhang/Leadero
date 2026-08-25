@@ -65,10 +65,10 @@ const MAPPING = [
   ["t-method", "--type-method", ""], ["t-theory", "--type-theory", ""],
   ["t-fact", "--type-fact", ""], ["t-metric", "--type-metric", ""],
   ["t-problem", "--type-problem", ""], ["t-tool", "--type-tool", ""],
-  // 概念层级 L1–L5（真身=半透明蓝阶梯 → 深蓝）
-  ["l1", "--brain-dot-L1", ""], ["l2", "--brain-dot-L2", ""],
-  ["l3", "--brain-dot-L3", ""], ["l4", "--brain-dot-L4", ""],
-  ["l5", "--brain-dot-L5", ""],
+  // 概念层级 L1–L5（真身=五色阶：红/琥珀/蓝/紫/青）
+  ["l1", "--level-L1", ""], ["l2", "--level-L2", ""],
+  ["l3", "--level-L3", ""], ["l4", "--level-L4", ""],
+  ["l5", "--level-L5", ""],
 ];
 
 // ── 1. 解析 tokens.css（剥注释 + 剥暗色媒体块） ─────────────────────
@@ -196,6 +196,69 @@ if (startIdx === -1 || endIdx === -1) {
 const next =
   html.slice(0, startIdx) + generated + html.slice(endIdx + END.length);
 fs.writeFileSync(PROTOTYPE, next);
+
+// ── 3.5 字号反查（§20.2 Swiss Typography Scale） ───────────────────
+
+const ALLOWED_FONT_SIZES = new Set([
+  "20", "16", "15", "14", "13.5", "13", "12.5", "12", "11.5", "11", "10.5", "10",
+]);
+const cssBlockMatch = next.match(/<style[^>]*>([\s\S]*)<\/style>/i);
+if (cssBlockMatch) {
+  const cssBody = cssBlockMatch[1];
+  const fontDecls = [...cssBody.matchAll(/font-size\s*:\s*([\d.]+)px/g)];
+  const offenders = [];
+  for (const m of fontDecls) {
+    const val = m[1];
+    if (!ALLOWED_FONT_SIZES.has(val)) {
+      const lineNum = cssBody.slice(0, m.index).split("\n").length;
+      offenders.push(`  行 ${lineNum}: ${val}px`);
+    }
+  }
+  if (offenders.length) {
+    console.warn("\n⚠ 字号反查：发现未规范值（不在 §20.2 规范集内）：");
+    for (const o of offenders) console.warn(o);
+    console.warn("  设计语言页「层级 / 字体」格 = 立法依据；新值须先增补该格再使用。");
+  } else {
+    console.log("\n✔ 字号反查：所有 font-size 值均在规范集内");
+  }
+}
+
+// ── 3.6 间距反查（4px 网格 + 设计微调允许清单） ───────────────────
+
+// 真 spacing token 值（--s1~--s10 中实际存在的刻度）
+const SPACING_TOKENS = new Set(["4", "8", "12", "16", "20", "24", "32", "40"]);
+// 设计微调允许值（立法明确豁免、不视为漂移）
+const SPACING_ALLOWLIST = new Set(["1", "2", "3", "5", "6", "7", "9", "10", "13", "14", "17", "18", "26", "30"]);
+if (cssBlockMatch) {
+  const cssBody = cssBlockMatch[1];
+  // 匹配所有 margin/padding 声明（含简写），提取 px 数值
+  const spacingDecls = [...cssBody.matchAll(/(margin|padding)([^:;]*):\s*([^;]+)/g)];
+  const spacingOffenders = [];
+  const seen = new Set();
+  for (const m of spacingDecls) {
+    const full = m[0];
+    if (seen.has(full)) continue;
+    seen.add(full);
+    // 提取该声明中所有 px 数值
+    const pxValues = [...full.matchAll(/(\d+(?:\.\d+)?)px/g)].map(v => v[1]);
+    for (const val of pxValues) {
+      if (!SPACING_TOKENS.has(val) && !SPACING_ALLOWLIST.has(val)) {
+        const lineNum = cssBody.slice(0, m.index).split("\n").length;
+        const key = `${lineNum}:${val}px`;
+        if (!spacingOffenders.includes(key)) {
+          spacingOffenders.push(key);
+        }
+      }
+    }
+  }
+  if (spacingOffenders.length) {
+    console.warn("\n⚠ 间距反查：发现未规范值（不在 4px 网格刻度 + 设计微调允许清单内）：");
+    for (const o of spacingOffenders.sort()) console.warn(`  行 ${o}`);
+    console.warn("  设计语言页「间距」格 = 立法依据；新值须先增补该格再使用。");
+  } else {
+    console.log("\n✔ 间距反查：所有 margin/padding 值均在规范集内");
+  }
+}
 
 // ── 4. 漂移报告 ───────────────────────────────────────────────────
 
