@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
   <!-- O: 圆环 -->
   <circle cx="48" cy="48" r="42" fill="none" stroke="context-fill" stroke-width="5.5"/>
-  <!-- L: 实心直角三角形 -->
-  <polygon points="22,22 22,74 74,74" fill="context-fill"/>
+  <!-- L: 圆头粗笔画，与红笔同一支笔的手感 -->
+  <path d="M28 26 V68.5 H69" fill="none" stroke="context-fill" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- 红笔: 右上角（品牌色固定） -->
   <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
 </svg>
