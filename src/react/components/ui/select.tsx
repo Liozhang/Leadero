@@ -99,7 +99,7 @@ function Select({
                弹层宽度=最长选项单行 max-content，Lens 的 inquiry 选项是
                「#id · 研究问题」（动辄百字符），点开横贯整个面板。
                box-border 防 border+padding 外溢（preflight 关闭）。 */
-            className="relative z-dropdown max-h-96 box-border w-[var(--anchor-width)] min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
+            className="relative z-dropdown max-h-96 box-border w-[var(--anchor-width)] min-w-[180px] overflow-x-hidden overflow-y-auto rounded-[var(--radius-btn)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
           >
             <SelectPrimitive.List>
               {options.map((opt) => (

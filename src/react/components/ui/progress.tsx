@@ -26,15 +26,15 @@ function Progress({
       data-slot="progress"
       value={clamped}
       className={cn(
-        "relative h-2 w-full overflow-hidden rounded-full bg-primary/20",
+        "relative h-1 w-full overflow-hidden rounded-[var(--radius)] bg-[var(--border-subtle)]",
         className,
       )}
       {...props}
     >
-      <ProgressPrimitive.Track className="h-full w-full overflow-hidden rounded-full">
+      <ProgressPrimitive.Track className="h-full w-full overflow-hidden">
         <ProgressPrimitive.Indicator
           data-slot="progress-indicator"
-          className="h-full rounded-full bg-primary transition-all"
+          className="h-full bg-primary transition-all"
           style={{ width: `${clamped}%` }}
         />
       </ProgressPrimitive.Track>

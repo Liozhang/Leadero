@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * tooltip.tsx — shadcn/ui Tooltip（官方 v4 形态，Base UI 底座）。
+ * tooltip.tsx — shadcn/ui Tooltip（Base UI 底座）。
  *
- * 官方视觉类串（bg-foreground / px-3 py-1.5 / text-xs / text-balance / 箭头
- * rotate-45 圆角块）逐字对齐；动画用 Base UI 的 data-starting/ending-style
- * 过渡（官方的 tw-animate-css 类不在依赖内，等价实现）。
+ * v1.65 矩阵 ⑪（2026-08-25 裁决，原型 .has-tip）：px-2 py-1 / 11px /
+ * rounded-sm(4px) / 无箭头；bg-foreground 反白底保留。动画用 Base UI 的
+ * data-starting/ending-style 过渡（官方的 tw-animate-css 类不在依赖内，等价实现）。
  *
  * Portal container 走 PortalScope（reui-portal），与 dialog/select/
  * combobox/dropdown-menu/sheet 一致：默认 body 会让浮层脱离 .leadero-root
@@ -78,7 +78,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
-            "z-tooltip w-fit max-w-xs rounded-md bg-foreground px-3 py-1.5 text-xs text-balance text-background",
+            "z-tooltip w-fit max-w-xs rounded-sm bg-foreground px-2 py-1 text-[length:var(--text-2xs)] text-balance text-background",
             "origin-(--transform-origin) transition-[transform,opacity] duration-150 motion-reduce:transition-none",
             "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className,
@@ -86,7 +86,6 @@ function TooltipContent({
           {...props}
         >
           {children}
-          <TooltipPrimitive.Arrow className="z-tooltip size-2.5 rotate-45 rounded-[2px] bg-foreground fill-foreground data-[side=bottom]:top-1 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>

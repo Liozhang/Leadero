@@ -26,10 +26,10 @@ export type BannerTone = "success" | "error" | "info" | "warn";
 // tone → Tailwind 颜色映射（与原 leadero-banner-<tone> 视觉一致；
 // warn 为 v1.5x 画廊批新增——文字档对齐 Badge.warning 的 --signal-yellow-text）
 const TONE_CLASS: Record<BannerTone, string> = {
-  success: "bg-success/10 text-success border-success/30",
-  error: "bg-destructive/10 text-destructive border-destructive/30",
-  info: "bg-info/10 text-info border-info/30",
-  warn: "bg-warning/10 text-[color:var(--signal-yellow-text)] border-warning/30",
+  success: "bg-success/6 text-success border-success/30",
+  error: "bg-destructive/6 text-destructive border-destructive/30",
+  info: "bg-info/6 text-info border-info/30",
+  warn: "bg-warning/6 text-[color:var(--signal-yellow-text)] border-warning/30",
 };
 
 interface BannerProps {
@@ -62,7 +62,7 @@ function Banner({
       role={tone === "error" ? "alert" : "status"}
       aria-live={tone === "error" ? "assertive" : "polite"}
       className={cn(
-        "flex items-center gap-3 rounded-lg border px-4 py-3 text-sm",
+        "flex items-center gap-3 rounded-[var(--card-radius)] border px-3 py-2 text-xs",
         TONE_CLASS[tone],
         className,
       )}
@@ -96,7 +96,7 @@ function Banner({
         <button
           type="button"
           data-slot="alert-close"
-          className="shrink-0 cursor-pointer rounded-sm text-current/60 transition-colors hover:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="shrink-0 cursor-pointer rounded-[var(--radius-btn)] text-current/60 transition-colors hover:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={(e) => {
             e.stopPropagation();
             onDismiss();

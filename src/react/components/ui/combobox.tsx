@@ -116,7 +116,7 @@ function SearchableSelect({
                  max-content（Filter by Item 选项是论文标题，点开即横贯整个
                  Hub 面板）。min-w 8rem 保窄触发器下限；box-border 防
                  border+padding 外溢（preflight 关闭无全局 border-box）。 */
-              className="relative z-dropdown max-h-96 box-border w-[var(--anchor-width)] min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
+              className="relative z-dropdown max-h-96 box-border w-[var(--anchor-width)] min-w-[180px] overflow-x-hidden overflow-y-auto rounded-[var(--radius-btn)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
             >
               <ComboboxPrimitive.List>
                 {(item: { value: number | string; label: string }) => (

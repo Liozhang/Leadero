@@ -26,7 +26,7 @@ function Card({
     <Tag
       data-slot="card"
       className={cn(
-        "rounded-lg border bg-card text-card-foreground",
+        "rounded-[var(--card-radius)] border bg-card text-card-foreground",
         className,
       )}
       {...props}

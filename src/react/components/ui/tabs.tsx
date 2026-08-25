@@ -76,7 +76,7 @@ function TabBar({
     underline:
       "inline-flex w-fit items-center gap-1 rounded-none bg-transparent p-[var(--space-0-75)] text-muted-foreground",
     solid: "inline-flex items-center gap-1.5",
-    pill: "inline-flex w-fit items-center justify-center gap-1 rounded-lg bg-muted p-[var(--space-0-75)] text-muted-foreground",
+    pill: "inline-flex w-fit items-center justify-center gap-1 rounded-[var(--radius-btn)] bg-muted p-[var(--space-0-75)] text-muted-foreground",
   }[variant];
 
   // 官方 TabsTrigger 基线（data-[state=active] → Base UI data-[active]）：

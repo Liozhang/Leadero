@@ -87,9 +87,13 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
           className={cn(
-            "fixed top-[50%] left-[50%] z-modal grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[var(--radius-lg)] border bg-background p-6 shadow-[var(--shadow-md)] duration-200 outline-none",
+            /* v1.65 矩阵 ⑤（2026-08-25 裁决，原型 .dlg）：440 基线宽 + 80vh 上限 +
+               head/body/foot 三区结构（分割线与内距由 DialogHeader/DialogBody/
+               DialogFooter 承担，弹层本体无 padding）。CSS 类驱动的宽弹窗
+               （palette 等）为 un-layered 规则，恒胜本层的宽度/内距工具类。 */
+            "fixed top-[50%] left-[50%] z-modal flex max-h-[80vh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-y-auto rounded-[var(--card-radius)] border bg-background shadow-[var(--shadow-md)] duration-200 outline-none",
             "transition-[opacity,transform] motion-reduce:transition-none data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
-            "sm:max-w-lg",
+            "sm:max-w-[440px]",
             className,
           )}
         aria-label={ariaLabel}
@@ -114,7 +118,25 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn(
+        /* v1.65 矩阵 ⑤：head 区 12/18 内距 + 底分割线（原型 .dlg-head） */
+        "flex flex-col gap-2 border-b border-border px-[var(--space-4-5)] pt-[var(--space-3)] pb-[var(--space-3)] text-center sm:text-left",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn(
+        /* v1.65 矩阵 ⑤：body 区 2/18/12 内距 + 独立滚动（原型 .dlg-body） */
+        "min-h-0 flex-1 overflow-y-auto px-[var(--space-4-5)] pt-[var(--space-0-5)] pb-[var(--space-3)]",
+        className,
+      )}
       {...props}
     />
   );
@@ -125,7 +147,8 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "mt-auto flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        /* v1.65 矩阵 ⑤：foot 区 10/18 内距 + 顶分割线（原型 .dlg-foot） */
+        "mt-auto flex flex-col-reverse gap-2 border-t border-border px-[var(--space-4-5)] py-[var(--space-2-5)] sm:flex-row sm:justify-end",
         className,
       )}
       {...props}
@@ -164,6 +187,7 @@ export {
   DialogOverlay,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogFooter,
   DialogTitle,
   DialogDescription,

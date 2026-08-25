@@ -42,7 +42,7 @@ function EmptyState({
       data-slot="empty-state"
       className={cn(
         // v1.44 原子批：空态去盒（§23 融合——容器不存在，聚焦留白承担引导）
-        "flex flex-col items-center justify-center gap-3 p-8 text-center",
+        "flex flex-col items-center justify-center gap-1.5 py-6 text-center",
         className,
       )}
       role="status"

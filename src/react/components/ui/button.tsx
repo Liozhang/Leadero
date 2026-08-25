@@ -47,8 +47,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-8 px-3 has-[>svg]:px-2.5",
-        xs: "h-6 gap-1 rounded-[var(--radius-btn)] px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1.5 rounded-[var(--radius-btn)] px-2.5 has-[>svg]:px-2",
+        xs: "h-6 gap-1 rounded-[var(--radius-btn)] px-2 text-[length:var(--text-2xs)] has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1.5 rounded-[var(--radius-btn)] px-2.5 text-xs has-[>svg]:px-2",
         // v1.56：lg 内距 24→16（0.6×高→0.4×高，回归族比例；官方原值 px-6 偏肥且 Hub 消费极少）
         lg: "h-10 rounded-[var(--radius-btn)] px-4 has-[>svg]:px-3.5",
         icon: "size-8",
