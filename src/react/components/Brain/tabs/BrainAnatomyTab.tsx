@@ -243,6 +243,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                 className="leadero-brain-dialog-close"
                 onClick={closeDetail}
                 tooltip={getString("btn-close")}
+                ariaLabel={getString("btn-close")}
               >
                 <XIconSvg size={ICON.sm} />
               </Button>
@@ -357,7 +358,6 @@ function CollapsibleSection({
       <Button
         variant="ghost"
         className="leadero-brain-anatomy-section-title"
-        style={{ cursor: "pointer" }}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >

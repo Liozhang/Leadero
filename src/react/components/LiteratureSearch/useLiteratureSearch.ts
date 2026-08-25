@@ -474,7 +474,11 @@ export function useLiteratureSearch() {
       const a = document.createElement("a");
       a.href = url;
       a.download = `literature-search-${Date.now()}.csv`;
+      // Firefox 系（Zotero 内核同源）要求 <a> 在 DOM 中 click 才触发下载；
+      // 游离元素可能静默失败（2026-08-25 审计批 D 残余项）。
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       URL.revokeObjectURL(url);
     } catch (e) {
       safeDebug("[Leadero] " + e);
