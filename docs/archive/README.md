@@ -41,6 +41,7 @@
 | editorial-academic-ui-research-2026-08-15.md | 研究 | 学术内容排版研究输入（Distill/Tailwind Typography），结论已纳入设计系统 |
 | hub-redesign.html | HTML 模型 | 2026-08-16 Hub 重设计模型，已被 `hub-design-spec.md` / `component-spec.md` 取代 |
 | hub-redesign-preview.html | HTML 预览 | 2026-08-15 Hub 预览模型，已被当前规范文档取代 |
+| design-preview-all.html | HTML 预览 | 2026-08-10 wave1 全页面设计预览，已被 `redesign-prototype.html`（金标准）取代；内含 Swiss 重做前旧 token（#b5343a 等），勿作现行参考 |
 | leadero-architecture-map.html | HTML 架构图 | 架构总览快照，代码演进后不再维护 |
 | visual-overhaul-plan-2026-08-20.md | 实施计划 | 换装批 V0-V9 已全部提交，后续被 v1.43 瑞士化重做取代 |
 | hub-design-compliance-audit-2026-08-21.md | 审计报告 | Hub 合规静态审计（第一轮），结论落入 component-spec v1.42 |
