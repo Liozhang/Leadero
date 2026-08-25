@@ -53,7 +53,7 @@ export function ConceptDetailDialog({
       modal
     >
       <DialogContent
-        className="leadero-brain-detail-dialog"
+        className="leadero-brain-detail-dialog p-[var(--space-6)]"
         ariaLabel={target.concept}
       >
         <div className="leadero-brain-row-between">

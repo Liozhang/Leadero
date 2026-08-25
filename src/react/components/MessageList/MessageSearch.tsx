@@ -179,7 +179,7 @@ export function MessageSearch() {
         <Button
           variant="ghost"
           size="icon"
-          className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--text-tertiary)] cursor-pointer rounded-[var(--radius-sm)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--border-subtle)] hover:text-foreground"
+          className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--text-tertiary)] cursor-pointer rounded-[var(--radius-btn)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--border-subtle)] hover:text-foreground"
           onClick={handleClose}
           tooltip={getString("chat-search-close")}
           ariaLabel={getString("chat-search-close")}

@@ -17,7 +17,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { ChevronDownIconSvg, ChevronRightIconSvg, ChevronUpIconSvg } from "../../utils/icons";
 import { ShuffleIcon, TimerIcon } from "lucide-react";
 import { ICON } from "../../utils/iconSizes";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogBody, DialogTitle } from "@/components/ui/dialog";
 import { safeDebug } from "../../../utils/logger";
 
 interface PhaseEventData {
@@ -622,7 +622,7 @@ function CheckpointListDialog({
         <DialogHeader>
           <DialogTitle>{getString("research-time-travel-title")}</DialogTitle>
         </DialogHeader>
-        <div className="research-checkpoint-body">
+        <DialogBody className="research-checkpoint-body">
           {checkpoints.length === 0 ? (
             <EmptyState
               className="usage-empty-compact"
@@ -663,7 +663,7 @@ function CheckpointListDialog({
               })}
             </ul>
           )}
-        </div>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

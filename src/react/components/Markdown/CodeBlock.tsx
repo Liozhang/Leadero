@@ -66,7 +66,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
             <Button
               variant="ghost"
               size="sm"
-              className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--text-primary)]"
+              className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-[var(--radius-btn)] bg-transparent text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--text-primary)]"
               onClick={() => setCollapsed(!collapsed)}
             >
               <ChevronDownIcon
@@ -81,7 +81,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
           <Button
             variant="ghost"
             size="sm"
-            className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--text-primary)]"
+            className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-[var(--radius-btn)] bg-transparent text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--text-primary)]"
             onClick={handleCopy}
           >
             {copied ? (

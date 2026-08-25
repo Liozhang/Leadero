@@ -264,7 +264,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
           modal
         >
           <DialogContent
-            className="leadero-brain-anatomy-dialog"
+            className="leadero-brain-anatomy-dialog p-[var(--space-6)]"
             ariaLabel={detailTarget.title}
           >
             <div className="leadero-brain-row-between">

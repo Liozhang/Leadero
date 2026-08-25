@@ -211,7 +211,7 @@ export function LiteratureResultCard({
             </div>
           )}
           {isExpanded && article.abstract && (
-            <div className="lit-result-abstract mt-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2-5)] bg-[var(--data-blue-faint)] rounded-[var(--radius-sm)]">
+            <div className="lit-result-abstract mt-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2-5)] bg-[var(--data-blue-faint)] rounded-[var(--radius)]">
               <div className="lit-abstract-label text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] uppercase tracking-[var(--tracking-wider)] font-[var(--font-weight-semibold)] mb-[var(--space-1)]">
                 {getString("lit-abstract-label")}
               </div>

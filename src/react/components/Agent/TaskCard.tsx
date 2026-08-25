@@ -246,7 +246,7 @@ export function TaskCard({
       )}
       {task.status === "failed" && task.error && errorExpanded && (
         <div className="mt-[var(--space-0-5)] px-[var(--space-1-5)] pb-[var(--space-1)] text-[color:var(--signal-red)]">
-          <pre className="m-0 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--signal-red-bg)] p-[var(--space-1)] font-[var(--font-mono)] text-[length:var(--text-2xs)] leading-[var(--leading-tight)]">
+          <pre className="m-0 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius)] bg-[var(--signal-red-bg)] p-[var(--space-1)] font-[var(--font-mono)] text-[length:var(--text-2xs)] leading-[var(--leading-tight)]">
             {task.error}
           </pre>
         </div>
