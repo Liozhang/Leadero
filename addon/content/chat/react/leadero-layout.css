@@ -215,23 +215,10 @@
   font-size: var(--text-base);
 }
 
-/* Standalone window: material-background 区分侧栏（双模式差异化 #5）+ 内容居中收窄（书页感）*/
+/* Standalone window: material-background 区分侧栏（双模式差异化 #5）。
+   2026-08-25 用户裁决：正文列 960px 居中档退役，内容跟随窗口全宽。 */
 .leadero-root .leadero-chat-root[data-window] {
   background-color: var(--page-bg);
-}
-.leadero-root .leadero-chat-root[data-window] .leadero-content {
-  /* 独立窗口档（--chat-window-max-width 960px）：聊天含工具卡/表格/代码块，
-     比纯文本 readable 档宽；窗口拉宽时正文跟随，两侧不再留大白边。 */
-  max-width: var(--chat-window-max-width);
-  margin: 0 auto;
-  width: 100%;
-}
-/* Header 与正文同宽居中（布局 P2）：窗口拉宽时 header 按钮不再贴边错位。
-   侧栏模式（无 data-window）保持全宽。 */
-.leadero-root .leadero-chat-root[data-window] .leadero-header-wrap {
-  max-width: var(--chat-window-max-width);
-  margin: 0 auto;
-  width: 100%;
 }
 
 .leadero-root .leadero-content {
@@ -427,7 +414,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .soul-select-option:hover { background-color: var(--hub-bg-hover); }
-.leadero-root .soul-select-option.selected { color: var(--brand-caramel); }
+.leadero-root .soul-select-option.selected { color: var(--action-primary); }
 .leadero-root .soul-option-name { font-size: var(--text-base); font-weight: var(--font-weight-medium); }
 .leadero-root .soul-option-desc { font-size: var(--text-xs); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .soul-option-tags { font-size: var(--text-xs); color: var(--text-secondary); }
@@ -566,12 +553,12 @@
   border-radius: var(--radius-xs); flex-shrink: 0; margin-right: var(--space-1-5); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
-.leadero-root .batch-checkbox:hover { border-color: var(--brand-caramel-ring); }
+.leadero-root .batch-checkbox:hover { border-color: var(--action-primary-ring); }
 .leadero-root .batch-checkbox.checked {
-  background: var(--brand-caramel); border-color: var(--brand-caramel); color: var(--text-on-accent);
+  background: var(--action-primary); border-color: var(--action-primary); color: var(--text-on-accent);
 }
-.leadero-root .session-item.batch-selected { background-color: var(--brand-caramel-light); }
-.leadero-root .session-item.batch-selected:hover { background-color: var(--brand-caramel-ring); }
+.leadero-root .session-item.batch-selected { background-color: var(--action-primary-light); }
+.leadero-root .session-item.batch-selected:hover { background-color: var(--action-primary-ring); }
 
 /* ── Session dimmed state (deleting / skeleton) ── */
 .leadero-root .session-dimmed {
@@ -1001,7 +988,7 @@
   height: var(--icon-md);
   padding: 0 var(--space-0-75);
   border-radius: var(--radius-pill);
-  background: var(--brand-caramel);
+  background: var(--action-primary);
   color: var(--text-on-accent);
   font-size: var(--text-2xs);
   line-height: var(--icon-md);

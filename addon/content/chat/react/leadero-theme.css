@@ -15,6 +15,24 @@
    所有被引用的变量均定义在 leadero-tokens.css，注入顺序无关。
    ================================================================ */
 
+/* ==================== Component-local contracts（2026-08-25 五问审计批下放）====================
+   单消费组件契约 token 自 leadero-tokens.css 下放至此（全局只留跨组件语义）：
+   pagination/taginput 的消费点全部在本文件；scrollbar 另被 layout.css 消费——
+   同一 bundle 注入同一 .leadero-root 作用域，此处单点定义即可覆盖。 */
+.leadero-root {
+  --pagination-gap: var(--space-2);
+  --pagination-active-bg: var(--action-primary-bg);
+  --pagination-active-fg: var(--action-primary);
+  --taginput-border: var(--border-subtle);
+  --taginput-radius: var(--radius-md);
+  --taginput-chip-bg: var(--data-blue-bg);
+  --taginput-chip-fg: var(--data-blue);
+  --scrollbar-width: 6px;
+  --scrollbar-thumb: var(--border-subtle);
+  --scrollbar-thumb-hover: var(--border-strong);
+  --scrollbar-radius: 3px;
+}
+
 @media (prefers-color-scheme: dark) {
   /* Fix hardcoded colors that don't auto-adapt */
   .leadero-root .attachment-remove {
@@ -263,8 +281,8 @@
 }
 
 @keyframes research-phase-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-caramel) 25%, transparent); }
-  50%      { box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand-caramel) 5%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--action-primary) 25%, transparent); }
+  50%      { box-shadow: 0 0 0 7px color-mix(in srgb, var(--action-primary) 5%, transparent); }
 }
 
 @keyframes leadero-session-slide-in {
@@ -584,8 +602,8 @@
 .leadero-root .error-boundary-retry {
   padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-md);
-  border: 1px solid var(--brand-caramel);
-  background: var(--brand-caramel);
+  border: 1px solid var(--action-primary);
+  background: var(--action-primary);
   color: var(--text-on-accent);
   cursor: pointer;
   font-size: var(--text-base);

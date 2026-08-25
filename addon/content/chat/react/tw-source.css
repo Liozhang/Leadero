@@ -115,8 +115,9 @@
   /* 阴影桥接（同 radius 的自引用模式）：Tailwind shadow-* 工具类此前用
      内置字面量（如 shadow-md = 0 4px 6px -1px ...），与 leadero 的
      --shadow-* token 双轨脱节——token 改了工具类不动。桥接后 .shadow-md
-     输出 var(--shadow-md)，运行时解析 leadero-tokens.css 的扁平值。 */
-  --shadow-xs: var(--shadow-xs);
+     输出 var(--shadow-md)，运行时解析 leadero-tokens.css 的扁平值。
+     无 xs 桥：tokens 只立法 sm/md/lg 三档扁平阴影（§19.1 静态控件零投影，
+     checkbox 的 shadow-xs 残留类已于 2026-08-25 审计批移除）。 */
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);

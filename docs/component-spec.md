@@ -13,7 +13,7 @@
 > - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
 > - `[MAY]` — 可选，按语境自选
 >
-> **状态**: 当前 v1.63（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
+> **状态**: 当前 v1.64（2026-08-25）。修订记录外档：`docs/archive/component-spec-changelog.md`。
 
 ---
 
@@ -78,7 +78,7 @@
 **2026-08-15 v1.3 换血**：shadcn 语义变量不再桥接 Zotero 灰阶，而是解析到
 `leadero-tokens.css` 的「shadcn 官方主题变量」组（官方 Stone OKLCH 全套，
 来源 ui.shadcn.com/r/colors/stone.json；暗色经 prefers-color-scheme 翻译，
-保住 Zotero 明暗跟随）。primary 槽位 = 官方 amber-700（= 原 caramel #b45309）。
+保住 Zotero 明暗跟随）。primary 槽位初版为官方 amber-700（= 原 caramel #b45309）；v1.44 起单色化为近黑 stone-900，caramel 命名亦于 2026-08-25 正名 action-primary（见 §22 登记批 v1.64 条）。
 
 | shadcn 变量                                   | 解析目标                         | 官方值（亮）                          |
 | --------------------------------------------- | -------------------------------- | ------------------------------------- |
@@ -692,7 +692,7 @@ group-data-[collapsible=icon]:p-2!
 | 圆角     | `rounded-lg`                        |
 | 阴影     | `shadow-lg`                         |
 | 内边距   | `p-4`（16px，官方 port 形态）        |
-| 最大宽度 | `--toast-max-width`（340px，§22.1）  |
+| 最大宽度 | `sm:max-w-[340px]`（字面量；原 `--toast-max-width` 法条自 v1.59 立法起从未接线，2026-08-25 随 token 清退）  |
 | 图标     | `size-4`，成功绿 / 错误红 / 信息蓝  |
 | 关闭按钮 | `size-6` icon button，`-mr-1 -mt-1` |
 
@@ -758,7 +758,7 @@ ThemeScope (.leadero-root)
 | 属性              | 值                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
 | 根容器            | `flex h-full w-full overflow-hidden`                                                             |
-| Sidebar 宽度      | `--sidebar-width: calc(var(--spacing) * 52)` (=208px，与 --hub-nav-width/--dash-nav-width 统一)  |
+| Sidebar 宽度      | `--sidebar-width: calc(var(--spacing) * 52)` (=208px，与 --dash-nav-width 统一；--hub-nav-width 同值双名已于 2026-08-25 清退)  |
 | Header 高度       | `h-14` (=56px，SidebarHeader 品牌行)                                                             |
 | 背景              | `bg-background` ( Hub warm-paper scope 内为 `--hub-bg-page`)                                     |
 | 内容区头行        | （面包屑已移除；v1.36 起页不设页头，各 pane 首行=工具行或内容顶格）                              |
@@ -790,15 +790,15 @@ hub-settings-pane
 
 | 属性     | 值                                                       |
 | -------- | -------------------------------------------------------- |
-| 布局     | `grid-template-columns: var(--hub-nav-width) 1fr`        |
-| 导航宽度 | `var(--hub-nav-width)` (= `var(--spacing) * 52` = 208px，三栏统一) |
+| 布局     | `grid-template-columns: var(--dash-nav-width) 1fr`        |
+| 导航宽度 | `var(--dash-nav-width)` (= `var(--spacing) * 52` = 208px，三栏统一) |
 | 导航背景 | `var(--hub-bg-elev)`                                     |
 | 导航边框 | 右侧 `1px solid var(--border-subtle)`（§19.2，着色侧影已退役）|
 | 导航滚动 | `overflow-y: auto; scrollbar-width: thin`                |
 | 内容区   | `flex flex-col gap-[var(--space-4)]`                     |
 | 视图间距 | `gap: var(--space-4)`（section 之间）                    |
 
-> **[MUST]** nav 宽度使用 `var(--hub-nav-width)` 而非硬编码 px。
+> **[MUST]** nav 宽度使用 `var(--dash-nav-width)` 而非硬编码 px（2026-08-25 起，原 --hub-nav-width 已并入）。
 > **[SHOULD]** 内容区 section 数量 > 5 时考虑滚动容器。
 
 ### 13.3 Settings Card（设置卡片）
@@ -1049,7 +1049,7 @@ legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+dan
 | 容器   | `flex-1 flex flex-col items-center justify-center p-[var(--space-8)] text-center` |
 | 主消息 | `--text-lg` medium `--color-error`                                                |
 | 详情   | `--text-xs` `--text-tertiary` max-w-400px                                         |
-| 重试   | `Button outline` + caramel 品牌色覆盖                                             |
+| 重试   | `Button outline` + action-primary 主操作色覆盖（原 caramel，2026-08-25 正名）     |
 
 > **[MUST]** componentDidCatch 写 `Zotero.debug`（带 componentStack）；重试 = 重置 state 重渲子树。
 
@@ -1409,7 +1409,7 @@ page/ann）/ navigateToChat / (Author,Year) 后端解析（单匹配直跳、多
 | 历史          | 输入空或（光标 0 且单行）时 ↑/↓ 进历史；进前保存草稿                                                        |
 | 字数          | 上限 50,000；计数器仅 >80% 显示，达限变红                                                                   |
 | 附件          | chip 超 5 个显示 `+N`；附件区 max-height 100px 内滚                                                         |
-| 发送按钮      | 圆形 `--icon-xl` caramel；ready glow 2s×3；steer 橙；stop 红                                                |
+| 发送按钮      | 圆形 `--icon-xl` action-primary；ready glow 2s×3；steer 橙；stop 红                                     |
 
 ### 16.6 进度与 Thinking（[MUST]）
 
@@ -1486,7 +1486,7 @@ assistant 语义发言；用户 = 插话者）：
 | A10 | tabs pill/underline 对齐官方 default/line 变体，`solid` 为 leadero 品牌扩展（官方无对应）。**2026-08-21 v1.38 偏离**：pill active 的官方 `shadow-sm` 换 `border-input` 描边（§19.2 静态控件判例，用户裁决）；slider thumb 同批 | `[MAY]` 品牌保留 + §19.2 裁决偏离 |
 | A11 | sidebar：无 cookie 持久化（iframe 不支持）/无 Ctrl+B（Zotero 冲突）/恒 block+flex（桌面 iframe，无 md: 断点）/无条件 border-r         | `[MAY]` 环境适配                      |
 | A12 | Banner(tone 三态)/TabBar/Toggle/SearchableSelect/MenuDropdown 保留 leadero 受控 API，仅视觉对齐官方（官方 split API 不兼容消费点）    | `[MAY]` API 冻结                      |
-| A13 | 边框色 token 双轨：手写 CSS 用 `--border-subtle`、Tailwind 类用 `--border`（两值同为 stone-200）；`--card-border`(stone-300) 仅 2 处消费。语义上「表面分隔线」与「组件描边」为两个概念，值相同属巧合一致 | `[MAY]` 2026-08-18 裁决不收敛（49 处纯语义重构零视觉收益） |
+| A13 | 边框色 token 双轨：手写 CSS 用 `--border-subtle`、Tailwind 类用 `--border`（两值同为 stone-200）；`--card-border`(stone-300) 仅 2 处消费。语义上「表面分隔线」与「组件描边」为两个概念，值相同属巧合一致；2026-08-25 五问审计批 --card-border 纯转发节点已清退，卡片描边直用 --border-strong | `[MAY]` 2026-08-18 裁决不收敛（49 处纯语义重构零视觉收益） |
 | A14 | EmptyState 虚线边框（`border-dashed`，全库唯一）：虚线 = 空态/可放置区通用语义 | `[MAY]` 语义正当 |
 
 ### 17-B Hub 层
@@ -1635,11 +1635,11 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 | 细节面板 | 1fr（约 17% 内容区） | 可选的详情/上下文面板（占列形态时） |
 
 实现方式：
-- 侧边栏列由 HubShell SidebarProvider（flex）承担，**固定 `--hub-nav-width` = 208px**，不做流体上浮（2026-08-16 终裁）
+- 侧边栏列由 HubShell SidebarProvider（flex）承担，**固定 `--dash-nav-width` = 208px**（原 --hub-nav-width 同值双名已并，2026-08-25），不做流体上浮（2026-08-16 终裁）
 - 内容区「主内容 + 细节面板」两列公式：`grid-template-columns: minmax(0, 5fr) minmax(0, 1fr);`——法定载体为 utility 类 `.hub-grid-detail`（`leadero-layout.css`）
 - 无细节面板的内容区 = 主列占满（无列布局需求，普通 flex/block 即可，不设单轨 grid utility）
 - 当前 DetailPanel 为 canvas 浮层形态（v1.18 起，不占列）；`.hub-grid-detail` 是未来「细节面板占列」布局的法定载体
-- Settings 页左导航沿用现有 `grid-template-columns: var(--hub-nav-width) 1fr;`（§13.2），与本节侧边栏宽度统一
+- Settings 页左导航沿用现有 `grid-template-columns: var(--dash-nav-width) 1fr;`（§13.2），与本节侧边栏宽度统一
 - **低于 1024px**：`.hub-grid-detail` 细节列并入主列（单列退化），侧边栏折叠为 icon-only（已有 `collapsible="icon"` 机制）
 
 > [MUST] 所有 Hub 页面的内容区列布局必须使用 `.hub-grid-detail` 或其衍生变体（5fr/1fr 家族），不得自创页面级列布局。
@@ -1809,10 +1809,19 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 | --canvas-overlay-max-h | 40vh | 画布浮层（图谱 legend/图层错误表/讨论窄窗右栏） | v1.52 |
 | --form-view-max-w | 600px | 研究新任务表单视图宽 | v1.52 |
 | --filter-select-min-w | 7rem | 筛选控件最小宽 | v1.52 |
-| --tooltip-min-w / --tooltip-max-w | 220 / 320px | 证据 tooltip 宽度域 | v1.52 |
+| --evidence-tooltip-min-w / --evidence-tooltip-max-w | 220 / 320px | 证据富卡 tooltip 宽度域（v1.52 立法；2026-08-25 自 --tooltip-min/max-w 正名，与图谱悬浮卡分轨） | v1.64 |
+| --graph-tooltip-max-width | 260px | 图谱节点悬浮小卡宽度上限（hub-graph-tooltip / brain-force-tooltip 专用，勿用于富内容 tooltip） | v1.64 |
 | --chip-max-w | 240px | filter chip 单枚最大宽（长中文集合名 ellipsis 防溢出） | v1.53 |
 
 （执行计划 `docs/archive/visual-overhaul-plan-2026-08-20.md` §10.3 豁免清单中的钳制值——min-w-[120px]×3、w-48、Workspace 320/560px、48px 折叠轨、max-height:150px / 40vh 等——自本条起转为「待登记候选」，口径由「留档不再追」升级为「按触点迁移」。）
+
+> **[LAW] Token 粒度五问审计批（v1.64，2026-08-25）**：
+> ① **全局只留跨组件语义**——单消费组件契约 token 下放消费文件本地契约块（pagination/taginput/scrollbar → theme.css；badge/bubble/timestamp/timeline-tool/doc 系 → components.css；dialog-bg → hub.css；mermaid 两档退役、markdown.css 内联字面量）；
+> ② **可读限宽档全退**——--readable-max-width/-wide 退役，内容默认占满容器宽度（用户裁决），个别 pane 需收窄在自身作用域显式声明，不复活全局档；
+> ③ **别名层与转发节点不立法**——Brain 别名层 27 个退役直连上游；data-blue 温和裁档 11→9（subtle/intense 清退，文字档统一 vivid；faint~strong 五档为 Level 圆点亮度渐变编码载体，不可压扁）；--stroke-secondary/--card-border 清退；
+> ④ **同值双名禁令**——一值一名：--hub-nav-width 并 --dash-nav-width、--radius-badge 并 --radius-pill、--opacity-loading 并 --opacity-disabled；
+> ⑤ **正名**——--brand-caramel* → --action-primary*（v1.44 单色制后名实不符）。
+
 
 ### 22.2 页面解剖范式（Page Anatomy）
 

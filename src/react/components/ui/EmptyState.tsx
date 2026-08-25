@@ -57,7 +57,7 @@ function EmptyState({
         <div className="text-foreground text-sm font-medium">{title}</div>
       )}
       {desc && (
-        <div className="text-muted-foreground max-w-sm text-sm">{desc}</div>
+        <div className="text-muted-foreground max-w-[36ch] text-sm">{desc}</div>
       )}
       {children}
     </div>

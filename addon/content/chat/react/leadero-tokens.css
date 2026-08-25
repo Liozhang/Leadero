@@ -96,7 +96,6 @@
      UI 控件一律 --font-sans（红线：衬线不进控件）。 */
   --font-display: "Newsreader", Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
   --font-serif: var(--font-display);  /* alias：prose 内容区用 */
-  --font-body: var(--font-sans);  /* alias: body text font (used by semantic sort select) */
   --text-3xs: 10px;   /* micro badges — 9px unreadable at 150% zoom (UX-L25) */
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
@@ -154,9 +153,8 @@
   --icon-2xl: 48px;   /* hero: empty states */
 
   /* ── Opacity ── */
-  --opacity-disabled: 0.5;   /* v1.62 用户裁决：禁用整行统一 0.5（此前三处三值——设置行 0.8/cron 行 0.6/原型+spec 法条 0.5）；消费：settings/cron 禁用行、loading 遮罩、tag 移除钮、热图 level2 档 */
+  --opacity-disabled: 0.5;   /* v1.62 用户裁决：禁用整行统一 0.5（此前三处三值——设置行 0.8/cron 行 0.6/原型+spec 法条 0.5）；消费：settings/cron 禁用行、loading 遮罩、tag 移除钮、热图 level2 档。2026-08-25 审计批：--opacity-loading 同值并入本档 */
   --opacity-secondary: 0.8;  /* 轻淡态（read-only 输入、按压反馈、未聚焦图标）——非禁用语义，保留 0.8 */
-  --opacity-loading: 0.5;
   --opacity-extreme-disabled: 0.2;
   --fill-opacity-subtle: 0.18;  /* SVG coverage shape */
 
@@ -239,21 +237,22 @@
 
   /* ── Data blue + alpha variants (ordered by opacity) ──
      蓝=数据可视化/交互强调专属（v1.48 单色制立法）。2026-08-25 脱钩批由
-     --data-blue* 更名（Zotero 同名变量退役，值照抄）。 */
+     --data-blue* 更名（Zotero 同名变量退役，值照抄）。
+     2026-08-25 五问审计温和裁档 11→9：subtle(6%)/intense(65%) 全库零外部
+     消费清退（subtle 并入 bg 8%，文字档统一 vivid 75%）；faint~strong 五档
+     是 Brain Level 圆点亮度渐变的编码载体，保留。 */
   --data-blue: var(--color-blue-500);
   /* Ultra-light: backgrounds for large areas */
   --data-blue-faint:    rgba(46, 168, 229, 0.03);  /* 3% — subtlest tint */
-  --data-blue-subtle:   rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
   --data-blue-bg:       rgba(46, 168, 229, 0.08);  /* 8% — standard bg tint */
   /* Light: borders, subtle highlights */
-  --data-blue-ring:     rgba(46, 168, 229, 0.15);  /* 15% — focus ring */
   --data-blue-light:    rgba(46, 168, 229, 0.12);  /* 12% — light accent */
+  --data-blue-ring:     rgba(46, 168, 229, 0.15);  /* 15% — focus ring */
   /* Medium: chip backgrounds, hover fills */
   --data-blue-soft:     rgba(46, 168, 229, 0.18);  /* 18% */
   --data-blue-medium:   rgba(46, 168, 229, 0.25);  /* 25% — medium emphasis */
   /* Strong: active states, prominent fills */
   --data-blue-strong:   rgba(46, 168, 229, 0.50);  /* 50% — strong accent */
-  --data-blue-intense:  rgba(46, 168, 229, 0.65);  /* 65% — near-solid text */
   --data-blue-vivid:    rgba(46, 168, 229, 0.75);  /* 75% — high-contrast text */
   --data-blue-dark: #0d6fa5;
 
@@ -285,15 +284,15 @@
      Used for pending status, warning labels, and semantic search model warnings. */
   --signal-yellow-text: #92400e;
 
-  /* ── Brand caramel (交互主色;主操作按钮/running 态) ──
-     v1.44 单色化（§21.1/§23）：--primary 已改近黑，本族 tint 中和为中性自适应档
-     （亮暗自动跟随 fill/hover 族）；别名随 --primary 变黑。
-     2026-08-25 脱钩批由 --brand-caramel* 更名。 */
-  --brand-caramel: var(--primary);
-  --brand-caramel-bg: var(--hub-bg-hover);
-  --brand-caramel-light: var(--surface-tint);
-  --brand-caramel-ring: var(--border-strong);
-  --brand-caramel-faint: var(--hub-bg-hover);
+  /* ── Action primary（交互主色：主操作按钮/running 态）──
+     v1.44 单色化（§21.1/§23）：主操作色随 --primary 近黑，tint 档为中性自适
+     应（亮暗自动跟随 hover/surface 族）。2026-08-25 五问审计正名：原名
+     brand-caramel 名实不符（caramel 早退役），更名 action-primary。 */
+  --action-primary: var(--primary);
+  --action-primary-bg: var(--hub-bg-hover);
+  --action-primary-light: var(--surface-tint);
+  --action-primary-ring: var(--border-strong);
+  --action-primary-faint: var(--hub-bg-hover);
 
   /* ── Signal: orange / teal / purple ── */
   --signal-orange: #d29922;
@@ -331,23 +330,11 @@
   --edge-person-relation: #f97316;  --edge-academic: #0d9488;  --edge-tech-competition: #c026d3;
   --graph-node-default: #94a3b8;
 
-  /* ── Brain-specific semantic aliases（L1→L5 亮度阶梯补全，2026-08-22 审计 P0：L4 圆点/L5 全档零样式）── */
-  --brain-dot-L1: var(--data-blue-medium);
-  --brain-dot-L2: var(--data-blue-strong);
-  --brain-dot-L3: var(--data-blue-vivid);
-  --brain-dot-L4: var(--data-blue);
-  --brain-dot-L5: var(--data-blue-dark);
-  --brain-level-L1-bg: var(--data-blue-faint);     --brain-level-L1-text: var(--data-blue-intense);
-  --brain-level-L2-bg: var(--data-blue-subtle);    --brain-level-L2-text: var(--data-blue-vivid);
-  --brain-level-L3-bg: var(--data-blue-medium);    --brain-level-L3-text: var(--data-blue-intense);
-  --brain-level-L4-bg: var(--data-blue-soft);       --brain-level-L4-text: var(--data-blue-dark);
-  --brain-level-L5-bg: var(--data-blue-strong);    --brain-level-L5-text: var(--text-on-accent);
-  --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
-  --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
-  --brain-type-fact: var(--type-fact);         --brain-type-fact-bg: var(--type-fact-bg);
-  --brain-type-metric: var(--type-metric);     --brain-type-metric-bg: var(--type-metric-bg);
-  --brain-type-problem: var(--type-problem);   --brain-type-problem-bg: var(--type-problem-bg);
-  --brain-type-tool: var(--type-tool);         --brain-type-tool-bg: var(--type-tool-bg);
+  /* ── Brain-specific semantic aliases 已退役（2026-08-25 五问审计：27 个别名
+     全部仅 1-2 个消费点，纯改名层零复用压缩）──
+     brain 域直用上游单源：圆点 --data-blue-medium/strong/vivid/base/dark；
+     level 底 --data-blue-faint/bg/medium/soft/strong，文字 vivid/dark/on-accent；
+     类型色直用 --type-* / --type-*-bg。 */
 
   /* ── Discovery entity type colors ── */
   --discovery-researcher: #3b82f6;
@@ -391,8 +378,8 @@
   --chart-c9: #c026d3;   /* fuchsia-600 */
   --chart-c10: #65a30d;  /* lime-600 */
 
-  /* ── Stroke / Border tokens ── */
-  --stroke-secondary: var(--border-strong);
+  /* ── Stroke / Border tokens 已并入上游（2026-08-25 审计批：--stroke-secondary
+     纯转发节点清退，消费点直用 --border-strong）── */
 
   /* ── shadcn 官方主题变量（Stone OKLCH；来源 ui.shadcn.com/r/colors/stone.json）──
      2026-08-15 设计换血：语义表面/文字/边框全部改用官方成熟值。tw-source.css
@@ -406,7 +393,6 @@
   --sidebar: oklch(1 0 0);
   --primary: oklch(0.216 0.006 56.043);        /* v1.44 单色制：近黑 stone-900（琥珀退役，§21.1/§23）；暗色反转为近白 */
   /* v1.44：链接/强调文字随正文近黑（下划线承担链接语义）；品牌强调一律走 --leadero-brand 族 */
-  --primary-text: var(--foreground);
   --muted-foreground: oklch(0.553 0.013 58.071);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.923 0.003 48.717);
@@ -466,9 +452,9 @@
   --row-height-lg: 56px;      /* 56px 两行行（Home 讨论入口行；§22.1 登记补全 2026-08-22——曾消费未定义致静默失效） */
   --detail-aside-width: 240px;/* Research dash active 右侧 sticky 侧栏 */
   --splitter-width: 5px;      /* split-view resizer track */
-  --cron-error-max-w: 320px;  /* cron job status error truncation */
-  --cron-time-input-w: 88px;  /* cron schedule time input */
-  --cron-number-input-w: 64px;/* cron every-N input */
+  --cron-error-max-w: 320px;  /* cron job status error truncation（消费：content/cron/cronDialog.css；2026-08-25 审计批曾误判死 token，实为 content/cron 语料盲区） */
+  --cron-time-input-w: 88px;  /* cron schedule time input（同上） */
+  --cron-number-input-w: 64px;/* cron every-N input（同上） */
   --discussion-panel-width: 320px; /* 讨论室右栏控制面板（§20.1 hub-grid-detail 衍生变体） */
   --stage-circle-md: 36px;    /* StageCard 相位圆 */
   --stage-circle-sm: 26px;    /* 阶段标签/轨迹小圆 */
@@ -478,8 +464,8 @@
   --dialog-body-max-h: 60vh;      /* Dialog 滚动 body 最大高（SetupDialog 等） */
   --canvas-overlay-max-h: 40vh;   /* 画布浮层（图谱 legend/图层错误表）最大高 */
   --form-view-max-w: 600px;       /* 研究新任务表单视图最大宽（原 research-dash 裸值） */
-  --tooltip-min-w: 220px;         /* 证据 tooltip 最小宽（research-dash） */
-  --tooltip-max-w: 320px;         /* 证据 tooltip 最大宽 */
+  --evidence-tooltip-min-w: 220px; /* 证据富卡 tooltip 最小宽（research-dash-evidence-tooltip；2026-08-25 正名与图谱悬浮卡分轨） */
+  --evidence-tooltip-max-w: 320px; /* 证据富卡 tooltip 最大宽 */
   --chip-max-w: 240px;            /* filter chip 单枚最大宽（v1.53 2026-08-24：长中文集合名防撑破弹窗；溢出 ellipsis） */
   /* §14 热图色阶（v1.33 令牌化：原 CoverageHeatmap TSX alpha 公式 0.08+ratio*0.47 的五档） */
   --heatmap-a1: 13%;
@@ -499,6 +485,7 @@
   --text-primary: oklch(0.147 0.004 49.25);       /* 主文字 = stone-900（≈原 #1a1a1a） */
   --text-secondary: oklch(0.444 0.011 73.639);    /* 次级文字 = stone-600（白底 ≈7:1） */
   --text-tertiary: oklch(0.553 0.013 58.071);     /* 三级文字 = stone-500（白底 ≈4.7:1 AA） */
+  --text-control: 14px;   /* Hub 控件标准字号（原型对齐：按钮/输入/下拉 14px） */
   --border-strong: oklch(0.869 0.005 56.366);     /* 强边框 = stone-300 */
   --border-subtle: oklch(0.923 0.003 48.717);     /* 边框 = stone-200（作浅底用时用同值 --surface-subtle） */
   --surface-subtle: oklch(0.923 0.003 48.717);    /* 次级表面底 = stone-200（输入框/表头/chip/列表项底色） */
@@ -518,10 +505,8 @@
   --btn-padding-compact: var(--space-1) var(--space-2);
 
   /* ── Badges ── */
-  /* Badge 组件已迁移至 shadcn，原 badge-* 组件 token 一并移除；
-     dark 块对应的 6 个 badge-*-fg 覆盖已同步删除。 */
-  --badge-offset: 2px;
-  --radius-badge: 999px;
+  /* Badge 组件已迁移至 shadcn；--badge-offset/--radius-badge 已于 2026-08-25
+     五问审计批退役（badge-offset 下放消费文件本地，999px 并入 --radius-pill 单源）。 */
 
   /* ── Chip（共享 Chip 组件）── */
   /* chip-dot：Chip 的圆点指示色。默认三级灰；GraphFilterDialog 通过 inline
@@ -529,8 +514,7 @@
 
   /* ── Cards ── */
   /* card-bg 已上移至「文字/边框/表面 token」组直接纳值（原 var(--card-bg) 链退役）；
-     卡片浮于页面底之上（页面底 = --page-bg / --hub-bg-page）。 */
-  --card-border: var(--border-strong);
+     卡片描边直用 --border-strong（--card-border 纯转发节点已清退，2026-08-25）。 */
   --card-radius: var(--radius-lg);
 
   /* ── Hub tabs ── */
@@ -540,32 +524,15 @@
   --spinner-border: var(--border-subtle);
   --spinner-top: var(--data-blue);
 
-  /* ── Scrollbar ── */
-  --scrollbar-width: 6px;
-  --scrollbar-thumb: var(--border-subtle);
-  --scrollbar-thumb-hover: var(--border-strong);
-  --scrollbar-radius: 3px;
-
-  /* ── Mermaid ── */
-  --mermaid-viewport-max-h: 360px;
-  --mermaid-source-max-h: 160px;
-
-  /* ── Dialog ── */
-  --dialog-bg: var(--card-bg);
+  /* ── Scrollbar / Mermaid / Dialog 契约已下放（2026-08-25 审计批）：
+     scrollbar 四档 → leadero-theme.css 本地；mermaid 两档退役
+     （markdown.css 消费点自带等值 fallback）；dialog-bg → leadero-hub.css 本地。 */
 
   /* ── Empty state ── */
   /* empty-* 组件 token 已移除（Empty 组件迁移至 shadcn）。 */
 
-  /* ── Pagination ── */
-  --pagination-gap: var(--space-2);
-  --pagination-active-bg: var(--brand-caramel-bg);
-  --pagination-active-fg: var(--brand-caramel);
-
-  /* ── Tag input ── */
-  --taginput-border: var(--border-subtle);
-  --taginput-radius: var(--radius-md);
-  --taginput-chip-bg: var(--data-blue-bg);
-  --taginput-chip-fg: var(--data-blue);
+  /* ── Pagination / Tag input 组件契约已下放（2026-08-25 审计批：单消费组件
+     token 移入 leadero-theme.css 本地，全局只留跨组件语义）── */
 
   /* ── Searchable select (combo) ── */
   /* combo-* 组件 token 已移除（搜索选择器迁移至 shadcn Combobox/Select）。 */
@@ -577,13 +544,15 @@
 
   /* ── Icon button ── */
   --icon-btn-size: 32px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮）；提升到 32px 满足 HIG 紧凑控件下限 */
+  --avatar-size: 32px;              /* 头像主尺寸（原型 .avatar = 32px） */
 
   /* ── Focus rings ── */
   --focus-ring: 0 0 0 1.5px var(--data-blue), 0 0 0 3px var(--data-blue-bg);
   --focus-ring-subtle: 0 0 0 2px var(--data-blue-ring);
 
   /* ── Message bubbles ── */
-  --bubble-bg: color-mix(in srgb, var(--surface-tint) 40%, transparent);
+  /* --bubble-bg 已下放消费文件本地（2026-08-25 审计批）；user-bubble 三档
+     为跨文件聊天语义，保留。 */
   --user-bubble-bg: var(--surface-tint); /* v1.48：用户气泡中性化（原蓝底撞单色制；蓝=数据可视化专属） */
   --user-bubble-hover: var(--data-blue-soft);
   --user-bubble-text: var(--text-primary);
@@ -595,16 +564,8 @@
 
   /* ── Bubble / conversational layout ── */
   --bubble-max-width: 85%;
-  --timestamp-color: var(--text-tertiary);
-  --timestamp-font-size: var(--text-2xs);
-
-  /* ── Inline timeline / tool calls ── */
-  --timeline-tool-bg: var(--surface-tint);
-  --timeline-tool-border: var(--border-subtle);
-
-  /* ── Document feel ── */
-  --doc-citation-bg: rgba(46, 168, 229, 0.04);
-  --doc-table-header-bg: var(--surface-tint);
+  /* timestamp/timeline-tool/doc-citation/doc-table-header 组件契约已下放
+     消费文件本地（2026-08-25 审计批）；--doc-table-alt-bg 留守（有暗色覆盖）。 */
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
 
   /* ── Paper Graph Window ── */
@@ -614,8 +575,7 @@
   --graph-force-height: 500px;
   --graph-force-compact-height: 280px;
   --form-dialog-width: 440px;
-  --tooltip-max-width: 260px;
-  --toast-max-width: 340px;
+  --graph-tooltip-max-width: 260px;  /* 图谱节点悬浮小卡上限（hub-graph-tooltip / brain-force-tooltip 专用；2026-08-25 正名，勿用于富内容 tooltip） */
   --dropdown-max-height: 240px;
   --heatmap-cell-size: 13px;
   --cm-domain-col-width: 80px;
@@ -634,14 +594,9 @@
    *   3. 可读内容限宽用下面的 --readable-max-width（双档），禁止硬编码 720/780/800。 */
   --page-content-padding: var(--space-10);  /* 页面/pane 内容区统一间距（2026-08-25 裁决 #2：24→40px 对齐原型 .page s10） */
 
-  /* ── 可读内容最大宽度（三档）──
-   * 统一原本散落的 720/780/800 硬编码。
-   * - 标准：settings section / brain gaps / 侧栏 chat 单列 → 780px
-   * - 长文：research 报告等长篇阅读 → 800px
-   * - 独立聊天窗口：工具卡/表格/代码块比纯文本宽，窗口拉宽应跟随 → 960px */
-  --readable-max-width: 780px;
-  --readable-max-width-wide: 800px;
-  --chat-window-max-width: 960px;
+  /* ── 可读内容限宽已全部退役（2026-08-25 用户裁决：hub 与独立聊天窗均为
+     可最大化窗口，内容默认占满容器宽度，不设全局限宽档；个别 pane 如确需
+     收窄在自身作用域显式声明，不复活本档）── */
 
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
   --dash-nav-width: 208px;   /* 统一左栏宽（2026-08-19：与主侧栏 spacing*52=208 对齐，消除切页跳动） */
@@ -650,7 +605,7 @@
   --input-float-reserve: 92px;
   --indent-tool-icon: 28px;
   --nested-timeline-indent: var(--indent-tool-icon);
-  --nested-timeline-border: var(--stroke-secondary);
+  --nested-timeline-border: var(--border-strong);
   --nested-timeline-padding-block: var(--space-1);
   --nested-timeline-max-height: 300px;
 
@@ -686,7 +641,8 @@
   /* ── Hub backdrop frost（仅顶栏毛玻璃，克制使用） ── */
 
   /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
-  --hub-nav-width: 208px;            /* 展开态宽度（统一左栏宽，见 --dash-nav-width 注） */
+  /* --hub-nav-width 已清退（2026-08-25 审计：与 --dash-nav-width 同值双名，
+     消费点并入 dash-nav 单源）；collapsed 44px 图标条保留。 */
   --hub-nav-collapsed-width: 44px;   /* nav 固定为 44px 图标条（无展开态） */
 
   /* ── 旧名别名（2026-08-19 核实：以下别名均仍有消费点，保留至消费方迁移）──
@@ -829,7 +785,6 @@
     --signal-orange: #fbbf24;
     /* 品牌红 #b5343a 暗底约 2.5:1；文字/激活指示统一走提亮档（约 8:1）。 */
     --leadero-brand-text: #e58a8f;
-    --primary-text: #e8e6e1;   /* v1.44 单色制：暗色链接文字近白（原 amber-400 退役） */
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
 

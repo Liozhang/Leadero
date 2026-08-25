@@ -43,7 +43,7 @@ const buttonVariants = cva(
         // 此处显式声明为双保险。
         secondary: "bg-transparent hover:bg-[var(--hub-bg-hover)]",
         ghost: "bg-transparent hover:bg-[var(--hub-bg-hover)]",
-        link: "bg-transparent text-[color:var(--primary-text)] underline-offset-4 hover:underline",
+        link: "bg-transparent text-[color:var(--foreground)] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-8 px-3 has-[>svg]:px-2.5",

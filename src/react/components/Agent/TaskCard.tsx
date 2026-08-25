@@ -62,7 +62,7 @@ export function getStatusI18nKey(status: TaskStatus): string {
 
 /** 状态色（原 .task-card-status--* 五态；cancelled 纯中性） */
 const STATUS_COLOR: Record<TaskStatus, string> = {
-  running: "text-[color:var(--brand-caramel)]",
+  running: "text-[color:var(--action-primary)]",
   completed: "text-[color:var(--signal-green)]",
   failed: "text-[color:var(--signal-red)]",
   pending: "text-[color:var(--signal-yellow-text)]",
@@ -129,14 +129,14 @@ export function TaskCard({
       <div className="flex items-center gap-[var(--space-2)]">
         {unread && (
           <span
-            className="inline-block w-[var(--space-1)] h-[var(--space-1)] rounded-full bg-[var(--brand-caramel)] shrink-0 animate-[le-task-pulse_1.6s_ease-in-out_infinite]"
+            className="inline-block w-[var(--space-1)] h-[var(--space-1)] rounded-full bg-[var(--action-primary)] shrink-0 animate-[le-task-pulse_1.6s_ease-in-out_infinite]"
             aria-label={getString("ux3-task-unread")}
           />
         )}
 
         {isRunning && (
           <span
-            className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-2 border-[var(--border-subtle)] border-t-[color:var(--brand-caramel)] shrink-0 animate-[le-spin_0.8s_linear_infinite]"
+            className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-2 border-[var(--border-subtle)] border-t-[color:var(--action-primary)] shrink-0 animate-[le-spin_0.8s_linear_infinite]"
             aria-label={getString("common-loading")}
           />
         )}

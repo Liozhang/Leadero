@@ -81,7 +81,7 @@ export function DiscussionMessageList({
         role="log"
         aria-live="polite"
       >
-        <div className="mx-auto flex w-full max-w-[var(--readable-max-width)] flex-col gap-[var(--space-3)] pb-[var(--space-4)]">
+        <div className="flex w-full flex-col gap-[var(--space-3)] pb-[var(--space-4)]">
           {messages.map((m) => {
             // 用户插话：右对齐气泡（§16.1 用户消息语义）
             if (m.role === "user") {

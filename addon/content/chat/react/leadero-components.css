@@ -6,6 +6,21 @@
  * Tailwind（见各 Cards/* 与 Search/* 组件）。
  */
 
+/* ==================== Component-local contracts（2026-08-25 五问审计批下放）====================
+   badge/bubble/timestamp/timeline-tool/doc 系列均为本文件单消费契约，
+   自 leadero-tokens.css 下放至此；AgentRun/LiveProgress 的 TSX 消费同
+   bundle 文档作用域，此处定义即可解析。 */
+.leadero-root {
+  --badge-offset: 2px;
+  --bubble-bg: color-mix(in srgb, var(--surface-tint) 40%, transparent);
+  --timestamp-color: var(--text-tertiary);
+  --timestamp-font-size: var(--text-2xs);
+  --timeline-tool-bg: var(--surface-tint);
+  --timeline-tool-border: var(--border-subtle);
+  --doc-citation-bg: rgba(46, 168, 229, 0.04);
+  --doc-table-header-bg: var(--surface-tint);
+}
+
 /* ==================== Search ==================== */
 /* search-bar / search-bar-icon: migrated. Kept: input (:focus), clear (:hover). */
 .leadero-root .search-bar-input {
@@ -54,14 +69,14 @@
 .leadero-root .research-phase-step { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); flex: 1; }
 .leadero-root .research-phase-dot { width: var(--space-5); height: var(--space-5); border-radius: var(--radius-full); border: 2px solid var(--border-strong); background: transparent; display: flex; align-items: center; justify-content: center; font-size: var(--text-2xs); color: var(--text-on-accent); }
 .leadero-root .research-phase-step.completed .research-phase-dot { border-color: var(--signal-green); background: var(--signal-green); }
-.leadero-root .research-phase-step.active .research-phase-dot { border-color: var(--brand-caramel); background: transparent; }
+.leadero-root .research-phase-step.active .research-phase-dot { border-color: var(--action-primary); background: transparent; }
 .leadero-root .research-phase-check { font-size: var(--text-2xs); }
 .leadero-root .research-phase-label { font-size: var(--text-2xs); color: var(--text-tertiary); text-align: center; white-space: nowrap; }
-.leadero-root .research-phase-step.active .research-phase-label { color: var(--brand-caramel); font-weight: var(--font-weight-semibold); }
+.leadero-root .research-phase-step.active .research-phase-label { color: var(--action-primary); font-weight: var(--font-weight-semibold); }
 .leadero-root .research-phase-step.completed .research-phase-label { color: var(--text-secondary); }
 .leadero-root .research-phase-connector { width: var(--space-5); height: var(--space-0-5); background: var(--border-strong); margin-bottom: var(--space-4-5); }
 .leadero-root .research-phase-connector.completed { background: var(--signal-green); }
-.leadero-root .research-phase-spinner { width: var(--icon-sm); height: var(--icon-sm); border: 2px solid var(--border-subtle); border-top-color: var(--brand-caramel); border-radius: var(--radius-full); animation: le-spin 0.8s linear infinite; }
+.leadero-root .research-phase-spinner { width: var(--icon-sm); height: var(--icon-sm); border: 2px solid var(--border-subtle); border-top-color: var(--action-primary); border-radius: var(--radius-full); animation: le-spin 0.8s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .research-phase-spinner {
@@ -97,7 +112,7 @@
               border-color var(--transition-fast);
 }
 .leadero-root .review-checkbox[aria-checked="true"] {
-  background-color: var(--brand-caramel); border-color: var(--brand-caramel);
+  background-color: var(--action-primary); border-color: var(--action-primary);
 }
 
 /* ==================== GrillCard ==================== */
@@ -188,7 +203,7 @@
   background-color: var(--hub-bg-hover); color: var(--text-primary);
 }
 .leadero-root .toolbar-accordion-header.expanded {
-  color: var(--brand-caramel);
+  color: var(--action-primary);
 }
 .leadero-root .toolbar-accordion-chevron {
   display: flex; align-items: center; justify-content: center;
@@ -196,7 +211,7 @@
   transition: transform var(--transition-fast);
 }
 .leadero-root .toolbar-accordion-header.expanded .toolbar-accordion-chevron {
-  color: var(--brand-caramel);
+  color: var(--action-primary);
 }
 .leadero-root .toolbar-accordion-title { flex: 1; }
 /* ===== Accordion body (expandable content area) ===== */
@@ -214,13 +229,13 @@
   cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
 }
 .leadero-root .toolbar-option:hover { background-color: var(--hub-bg-hover); }
-.leadero-root .toolbar-option.active { color: var(--brand-caramel); font-weight: var(--font-weight-semibold); }
+.leadero-root .toolbar-option.active { color: var(--action-primary); font-weight: var(--font-weight-semibold); }
 .leadero-root .toolbar-option.disabled { color: var(--text-tertiary); cursor: default; opacity: 0.5; }
 .leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
 .leadero-root .toolbar-option-disabled-tag {
   margin-left: var(--space-1); font-size: var(--text-2xs); color: var(--text-tertiary); font-style: italic;
 }
-.leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--brand-caramel); color: var(--brand-caramel); }
+.leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--action-primary); color: var(--action-primary); }
 .leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .toolbar-divider { height: var(--stroke-thin); background: var(--border-subtle); margin: var(--space-1) var(--space-2); }
 /* toolbar-icon-btn (+ :hover, .active): dead (0 consumers) — removed. */
@@ -241,7 +256,7 @@
   max-width: 160px;
 }
 .leadero-root .model-quick-switch-btn:hover { color: var(--text-secondary); background-color: var(--hub-bg-hover); border-color: var(--border-subtle); }
-.leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-loading); pointer-events: none; }
+.leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-disabled); pointer-events: none; }
 .leadero-root .model-quick-switch-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   min-width: 0; flex: 1;
@@ -266,7 +281,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .model-quick-switch-item:hover { background-color: var(--hub-bg-hover); }
-.leadero-root .model-quick-switch-item.selected { color: var(--brand-caramel); font-weight: var(--font-weight-medium); }
+.leadero-root .model-quick-switch-item.selected { color: var(--action-primary); font-weight: var(--font-weight-medium); }
 .leadero-root .model-quick-switch-item-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -356,7 +371,7 @@
 .leadero-root .attachment-btn.disabled { opacity: 0.5; pointer-events: none; }
 .leadero-root .undo-badge {
   position: absolute; top: var(--badge-offset); right: var(--badge-offset); min-width: var(--icon-base); height: var(--icon-base);
-  padding: 0 var(--space-0-75); border-radius: var(--radius-badge); background: var(--brand-caramel);
+  padding: 0 var(--space-0-75); border-radius: var(--radius-pill); background: var(--action-primary);
   color: var(--text-on-accent); font-size: var(--text-2xs); line-height: var(--leading-none); text-align: center;
   font-weight: var(--font-weight-semibold); pointer-events: none;
 }
@@ -364,7 +379,7 @@
 
 .leadero-root .send-btn {
   flex-shrink: 0; width: var(--icon-xl); height: var(--icon-xl); display: flex; align-items: center;
-  justify-content: center; border-radius: var(--radius-btn); background-color: var(--brand-caramel); /* v1.46：按钮族圆角回归+黑 */
+  justify-content: center; border-radius: var(--radius-btn); background-color: var(--action-primary); /* v1.46：按钮族圆角回归+黑 */
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
               opacity var(--transition-normal); border: none;
@@ -380,7 +395,7 @@
 .leadero-root .send-btn.stop:active { filter: brightness(0.9); }
 
 /* Steering send button — uses accent color to distinguish from normal send */
-.leadero-root .send-btn.steer { background-color: var(--signal-orange); opacity: var(--opacity-loading); }
+.leadero-root .send-btn.steer { background-color: var(--signal-orange); opacity: var(--opacity-disabled); }
 /* v1.44 原子批：send-glow 装饰辉光删除（§23 融合——材质问不过：发光=装饰表面）。
    ready 态以 opacity 提亮表达，不再辉光。 */
 .leadero-root .send-btn.steer.ready { opacity: 1; }
@@ -556,7 +571,7 @@
 .leadero-root .slash-menu-item.focused {
   background-color: var(--hub-bg-hover);
   color: var(--text-primary);
-  border-left-color: var(--brand-caramel);
+  border-left-color: var(--action-primary);
 }
 .leadero-root .slash-menu-item:active {
   background-color: var(--hub-bg-hover);
@@ -586,8 +601,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--brand-caramel-faint);
-  border: 2px dashed var(--brand-caramel);
+  background: var(--action-primary-faint);
+  border: 2px dashed var(--action-primary);
   border-radius: var(--radius-lg);
   opacity: 0;
   pointer-events: none;
@@ -617,13 +632,13 @@
 
 .leadero-root .drag-drop-icon {
   width: var(--icon-xl); height: var(--icon-xl);
-  color: var(--brand-caramel);
+  color: var(--action-primary);
   opacity: 0.7;
 }
 
 .leadero-root .drag-drop-text {
   font-size: var(--text-xs);
-  color: var(--brand-caramel);
+  color: var(--action-primary);
   font-weight: var(--font-weight-medium);
 }
 
@@ -791,8 +806,8 @@
   color: var(--text-on-accent);
 }
 .leadero-root .item-picker-checkbox.checked {
-  background: var(--brand-caramel);
-  border-color: var(--brand-caramel);
+  background: var(--action-primary);
+  border-color: var(--action-primary);
 }
 .leadero-root .item-picker-item-type-icon {
   color: var(--text-tertiary);
@@ -1091,7 +1106,7 @@
 /* diff-type-* are semantic variant tags (replace/update/append/insert) on .diff-display.
    Only the multi-field update-annotation variant needs a distinguishing left border. */
 .leadero-root .diff-display.diff-type-update-annotation {
-  border-left: 2px solid var(--brand-caramel);
+  border-left: 2px solid var(--action-primary);
   padding-left: var(--space-2);
 }
 
@@ -1652,7 +1667,7 @@
 }
 
 .leadero-root .action-btn.active {
-  color: var(--brand-caramel);
+  color: var(--action-primary);
 }
 
 /* UserRequestView actions — reveal on row hover.
