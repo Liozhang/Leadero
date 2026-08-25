@@ -95,7 +95,11 @@ function Select({
         >
           <SelectPrimitive.Popup
             data-slot="select-content"
-            className="relative z-dropdown max-h-96 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
+            /* v1.63 C2 同族修：宽度锁 --anchor-width（同 combobox.tsx）——此前
+               弹层宽度=最长选项单行 max-content，Lens 的 inquiry 选项是
+               「#id · 研究问题」（动辄百字符），点开横贯整个面板。
+               box-border 防 border+padding 外溢（preflight 关闭）。 */
+            className="relative z-dropdown max-h-96 box-border w-[var(--anchor-width)] min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
           >
             <SelectPrimitive.List>
               {options.map((opt) => (
@@ -103,6 +107,7 @@ function Select({
                   key={opt.value}
                   value={opt.value}
                   data-slot="select-item"
+                  title={opt.label}
                   className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2"
                 >
                   <span
@@ -113,7 +118,11 @@ function Select({
                       <CheckIcon className="size-4" />
                     </SelectPrimitive.ItemIndicator>
                   </span>
-                  <SelectPrimitive.ItemText data-slot="select-item-text">
+                  {/* v1.63 C2：锁宽配套——长选项截两行防文字墙，悬停 title 看全文 */}
+                  <SelectPrimitive.ItemText
+                    data-slot="select-item-text"
+                    className="min-w-0 flex-1 line-clamp-2"
+                  >
                     {opt.label}
                   </SelectPrimitive.ItemText>
                 </SelectPrimitive.Item>

@@ -41,9 +41,10 @@ export function getPairedColor(primaryId: string): string {
 }
 
 /** Heatmap cell width in pixels — must match CSS grid column step
- *  (--heatmap-cell-size + grid gap) so month label absolute positioning
- *  stays aligned with the rendered columns. */
-export const HEATMAP_CELL_PX = 17;
+ *  (--heatmap-cell-size 13px + --space-0-5 gap 2px = 15) so month label
+ *  absolute positioning stays aligned with the rendered columns.
+ *  2026-08-25：17 是格子 15px 时代的旧值，逐列右漂 2px、年末漂 ~104px。 */
+export const HEATMAP_CELL_PX = 15;
 
 /** Heatmap 周/月标签 locale 键（空串 = 隔行不标注；两仪表盘共享）。 */
 export const DAY_KEYS = [

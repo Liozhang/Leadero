@@ -294,7 +294,9 @@ export async function handleResearchRequest(
             }
           }
           const session = await ppGetSession(sessionId);
-          if (session?.config) {
+          // session 存在即持久化 addedToDomainId——config 为 null 时旧代码整块跳过，
+          // 标记丢失导致重开视图后按钮复活、重复建域（2026-08-24 截图审计实锤案例）。
+          if (session) {
             const { default: MemoryStore } =
               await import("../../core/memory/MemoryStore");
             const updatedConfig = {

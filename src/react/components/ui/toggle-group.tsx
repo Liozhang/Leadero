@@ -66,6 +66,12 @@ const ToggleGroupItem = React.forwardRef<
     { value, children, className, disabled, isSelected, dotColor, ...props },
     ref,
   ) => {
+    // v1.53 2026-08-24：长标签防御——文本裹 truncate span（配合 filter 变体的
+    // max-width 走 ellipsis），字符串子节点自动补 hover title 揭示全文。
+    const autoTitle =
+      typeof children === "string" && props.title === undefined
+        ? children
+        : undefined;
     return (
       <Toggle
         ref={ref}
@@ -81,6 +87,7 @@ const ToggleGroupItem = React.forwardRef<
           className,
         )}
         {...props}
+        title={autoTitle}
       >
         {dotColor && (
           <span
@@ -88,7 +95,7 @@ const ToggleGroupItem = React.forwardRef<
             style={{ backgroundColor: dotColor }}
           />
         )}
-        {children}
+        <span className="truncate">{children}</span>
       </Toggle>
     );
   },

@@ -14,6 +14,40 @@ let _localeCache: Map<string, string> | null = null;
 let _localeLoaded = false;
 
 /**
+ * BCP47 locale tag (e.g. "zh-CN") for Intl-based formatters (dates, numbers).
+ * Populated alongside the string cache in iframe mode; read from the host API
+ * or Zotero global otherwise. Null until first successful resolution.
+ */
+let _localeTag: string | null = null;
+
+/**
+ * Resolve the current locale tag for Intl formatters.
+ * Order: iframe bridge cache → leaderoAPI.getLocale → Zotero.global → null.
+ */
+export function getLocaleTag(): string | null {
+  if (_localeTag) return _localeTag;
+  try {
+    const api = (window as any).leaderoAPI;
+    if (api?.locale?.getLocale) {
+      _localeTag = api.locale.getLocale();
+      if (_localeTag) return _localeTag;
+    }
+  } catch {
+    // fall through
+  }
+  try {
+    const z = (globalThis as any).Zotero;
+    if (z?.locale) {
+      _localeTag = z.locale;
+      return _localeTag;
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+/**
  * Initialize locale cache from bridge (iframe mode).
  * Called once from index.tsx after bridge is set up.
  */
@@ -29,6 +63,16 @@ export async function initLocaleCache(): Promise<void> {
     const result = await bridge.request("locale.getAll");
     if (result?.success && result?.data && typeof result.data === "object") {
       _localeCache = new Map(Object.entries(result.data));
+    }
+
+    // Fetch the locale tag for Intl formatters (dates/numbers). Non-fatal:
+    // formatters fall back to "en-US" when unavailable.
+    try {
+      const tagResult = await bridge.request("locale.getLocale");
+      const tag = tagResult?.success ? tagResult?.data : tagResult;
+      if (typeof tag === "string" && tag) _localeTag = tag;
+    } catch {
+      // tag unavailable — formatters use getLocaleTag()'s other sources
     }
   } catch (e) {
     try {

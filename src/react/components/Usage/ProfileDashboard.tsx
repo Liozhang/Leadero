@@ -160,7 +160,7 @@ export function ProfileDashboard({
   return (
     <div className="profile-loaded">
       <div className="profile-loaded-header">
-        /* v1.52：页级门面 h2 退役（§22.2）——profile tab 身份由顶部分段器承担 */
+        {/* v1.52：页级门面 h2 退役（§22.2）——profile tab 身份由顶部分段器承担 */}
         <div className="profile-loaded-actions">
           {isExtracting ? (
             <>
