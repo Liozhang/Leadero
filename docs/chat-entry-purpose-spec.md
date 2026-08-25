@@ -1,7 +1,7 @@
 # Chat 入口目的分工规范
 
 > 范围：定义 leadero 两个 chat 入口（**侧边栏** 与 **独立窗口**）各自服务的产品目的、能力边界、交互范式。
-> 关系：本文聚焦"目的如何分配到入口"。完整的 18 项目的全景见 [`hub-design-spec.md` §2](./hub-design-spec.md)；角色定义见 [`souls.md`](./souls.md)。
+> 关系：本文聚焦"目的如何分配到入口"。完整的 18 项目的全景见 [`docs/archive/hub-design-spec.md` §2](./archive/hub-design-spec.md)；角色定义见 [`souls.md`](./souls.md)。
 > 依据：leadero 现有约 180 个内置工具（定义见 `src/core/tool/builtin/definitions/`，不含工作流/MCP 动态工具）、15 个角色（souls）、reader-copilot 路由配置（`src/core/routing/AgentRouter.ts`）。
 > 日期：2026-07-31
 
@@ -38,7 +38,7 @@ leadero chat 不是单一界面，而是**两个服务于不同目的的子系�
 
 ### 3.1 服务的目的
 
-侧边栏专门服务于**单篇文献的阅读与理解**。对应 [`hub-design-spec.md` §2 的 B 类（理解）](./hub-design-spec.md) 及部分 A 类（发现）：
+侧边栏专门服务于**单篇文献的阅读与理解**。对应 [`docs/archive/hub-design-spec.md` §2 的 B 类（理解）](./archive/hub-design-spec.md) 及部分 A 类（发现）：
 
 | 目的              | 用户真实表述                         | 当前能力支撑                                                           |
 | ----------------- | ------------------------------------ | ---------------------------------------------------------------------- |
@@ -89,7 +89,7 @@ leadero chat 不是单一界面，而是**两个服务于不同目的的子系�
 
 ### 4.1 服务的目的
 
-独立窗口服务于**脱离单篇文献的、项目级/文库级的通用科研工作**。覆盖 [`hub-design-spec.md` §2](./hub-design-spec.md) 的 A/C/D/E/F 类及部分 B 类：
+独立窗口服务于**脱离单篇文献的、项目级/文库级的通用科研工作**。覆盖 [`docs/archive/hub-design-spec.md` §2](./archive/hub-design-spec.md) 的 A/C/D/E/F 类及部分 B 类：
 
 | 目的簇         | 具体目的                                             | 涉及角色                                                 | 涉及工具域                                                       |
 | -------------- | ---------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -120,7 +120,7 @@ leadero chat 不是单一界面，而是**两个服务于不同目的的子系�
 
 ## 五、目的 × 入口 分工矩阵
 
-将 [`hub-design-spec.md` §2 的 18 个目的](./hub-design-spec.md) 映射到两个入口：
+将 [`docs/archive/hub-design-spec.md` §2 的 18 个目的](./archive/hub-design-spec.md) 映射到两个入口：
 
 | 目的（引用 hub-design-spec 编号）    | 主入口     | 理由                                                |
 | ------------------------------------ | ---------- | --------------------------------------------------- |
@@ -201,5 +201,5 @@ leadero chat 不是单一界面，而是**两个服务于不同目的的子系�
 | Reader Copilot     | 侧边栏的阅读副驾系统，固定使用 reader-copilot 角色           |
 | Research Workbench | 独立窗口的科研工作台系统，支持多角色切换                     |
 | soul               | agent 的角色人格（系统提示词 + 工具白名单 + 权限），共 15 个 |
-| 目的               | 研究者使用工具想达成的事，全景见 hub-design-spec.md §2       |
+| 目的               | 研究者使用工具想达成的事，全景见 docs/archive/hub-design-spec.md §2       |
 | dry-run            | 破坏性操作前的预演，产出 diff 供用户审批后再真正执行         |

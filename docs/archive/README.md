@@ -4,7 +4,7 @@
 
 - 这些文档反映**写作当时**的状态，不随代码演进更新。
 - 文件内部的相对链接可能已失效（文件移动所致），需要时用文件名在 git 历史中检索。
-- 当前有效的设计规格见 `docs/` 顶层的 spec 文档（`hub-design-spec.md`、`purposes-spec.md` 等）。
+- **现行权威（2026-08-25 起）**：设计金标准 = `docs/redesign-prototype.html`；组件立法单源 = `docs/component-spec.md`；产品目的层规格 = `purposes-spec.md` / `chat-entry-purpose-spec.md`。归档文档与现行文档冲突时，一律以上述现行文档为准。
 
 ## 归档记录
 
@@ -59,7 +59,9 @@
 | performance-scalability.md | 分析 | 性能/扩展性分析快照 |
 | hub-visual-audit-2026-08-22.md | 审计报告 | Hub 视觉/布局审计（v1.52 修复批，13 P0 + 18 系统性病灶） |
 | hub-visual-audit-2026-08-23.md | 审计报告 | Hub 架构/复杂度审计（v1.52 验证 + 新 P1/P2 + 优秀实践） |
-| component-spec-changelog.md | 修订记录 | component-spec v1.3→v1.49 修订史外档（正文附录 B 指针） |
+| component-spec-changelog.md | 修订记录 | component-spec 全量修订史外档（v1.0→v1.49 首批外档，其后持续追加至 v1.64+；正文附录 B 指针） |
+| hub-design-spec.md | 设计宪法快照 | 2026-08-22 版瑞士化重做前宪法：第一/二篇（18 目的/IA）仍被 purposes-spec 与 chat-entry-purpose-spec 引用作背景；视觉/动效章节已被瑞士化重做取代，金标准=redesign-prototype.html |
+| prototype-style-compliance-audit-2026-08-25.md | 审计报告 | V1–V8 违规同日全部修复/豁免完毕（§7.1）；其「6 页未绘制」表述已被当晚六真机页回写推翻 |
 | fix-css-tokens.cjs | 一次性脚本 | 2026-08-21 CSS token 批量替换（首轮），已被 `scripts/` 守卫链取代 |
 | fix-css-tokens-batch1.cjs | 一次性脚本 | 2026-08-21 CSS token 第二批，含硬编码绝对路径 |
 | fix-css-tokens-batch2.cjs | 一次性脚本 | 2026-08-21 CSS token 第三批；⚠️ 曾致 `@font-face` 嵌入 bug（layout 16 个 token 误入字体块），**严禁重跑** |
