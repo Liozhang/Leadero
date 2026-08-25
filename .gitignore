@@ -97,3 +97,20 @@ test/fixtures/*.ttf
 /tmp_auditModules.cjs
 /verify_handlers.cjs
 /tsc-out*.txt
+
+# Hub stats audit / UI analysis scratch (2026-08-25)
+/.tmp-hub-stats-audit/
+/analysis_detailed.png
+/analysis_marked.png
+/analyze_final.py
+/analyze_img.py
+/analyze_img2.py
+/analyze_img3.py
+/analyze_img4.py
+/analyze_img5.py
+/crop_*.png
+/marked.png
+/screenshot.png
+/scrollbar_bottom.png
+/test-width/
+/zotero_hub.png
