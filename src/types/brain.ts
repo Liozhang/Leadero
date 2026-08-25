@@ -145,6 +145,9 @@ export interface CoverageMatrix {
 export interface BrainSearchFilters {
   level?: BrainLevel;
   knowledgeType?: BrainKnowledgeType;
+  /** v1.53 2026-08-24：Concepts chip 筛选（多选）接入；与单值字段并存，数组优先 */
+  levels?: BrainLevel[];
+  knowledgeTypes?: BrainKnowledgeType[];
   domain?: string;
   sourceType?: BrainSourceType;
   minConfidence?: number;
