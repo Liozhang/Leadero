@@ -286,7 +286,7 @@
 .leadero-root .research-stage-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--border-strong);
 }
 /* ConfigCard body (right aside) — 2-col grid of label/value pairs. */
 .leadero-root .research-config-grid {
@@ -382,9 +382,7 @@
 }
 
 /* ── Completed Report View ── */
-.leadero-root .research-dash-report {
-  max-width: var(--readable-max-width-wide);  /* 长文档档（800px） */
-}
+/* 可读限宽档已退役（2026-08-25 用户裁决：内容默认占满容器宽度） */
 
 .leadero-root .research-dash-report-header {
   margin-bottom: var(--space-4);
@@ -419,7 +417,7 @@
 
 /* ── Report Content ── */
 .leadero-root .research-dash-report-content {
-  /* v1.52 审计批：报告正文去盒（§23.4 内容即界面）；限宽由 --readable-max-width-wide 承担 */
+  /* v1.52 审计批：报告正文去盒（§23.4 内容即界面）；原限宽档已退役，正文自然铺满 */
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--text-primary);
@@ -467,6 +465,46 @@
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-4);
+}
+
+/* ── Hub 上下文样式 ── */
+/* Research Dashboard 嵌入 Hub pane 时的布局修正。
+ * 独立 ResearchDashboard 窗口不受影响（其父级已有 overflow-y:auto + 独立 padding）。
+ * 对应移除：leadero-hub.css 中 .hub-research-pane .research-dash-* 选择器块。 */
+
+/* Hub 内 report 根容器：参与 flex 高度传播 + 自带 padding（独立窗口靠 research-dash-content 提供）。
+ * max-width 居中由独立窗口自己处理，Hub 内靠 hub-research-pane 宽度约束。 */
+.leadero-root .hub-research-pane .research-dash-report {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--page-content-padding);
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+/* Hub 内 content 区独立滚动（独立窗口父级已有 overflow-y:auto） */
+.leadero-root .hub-research-pane .research-dash-report-content {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  flex: 1;
+  min-height: 0;
+}
+/* Hub 内 tabs / header / actions 不被 flex 压缩（只有 content 区滚动） */
+.leadero-root .hub-research-pane .research-dash-report-tabs,
+.leadero-root .hub-research-pane .research-dash-report-header,
+.leadero-root .hub-research-pane .research-dash-report-actions {
+  flex-shrink: 0;
+}
+/* Active research view：Hub 内没有 research-dash-content 父级提供滚动，
+ * active-main 需自己成为滚动容器，否则长内容溢出 hub-research-pane (overflow:hidden)。
+ * align-self:stretch 让主栏拉伸到父级高度，否则 flex-start 下 overflow-y:auto 不触发。 */
+.leadero-root .hub-research-pane .research-dash-active-main {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: var(--space-4) var(--page-content-padding);
+  align-self: stretch;
 }
 
 /* ── Form Hint ── */
@@ -1173,8 +1211,8 @@
   top: calc(100% + var(--space-1-5));
   right: 0;
   z-index: var(--z-dropdown);
-  min-width: var(--tooltip-min-w);
-  max-width: var(--tooltip-max-w);
+  min-width: var(--evidence-tooltip-min-w);
+  max-width: var(--evidence-tooltip-max-w);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--text-primary);

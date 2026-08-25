@@ -159,7 +159,7 @@ export function HubGalleryPane(): React.ReactElement {
 
   return (
     <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-[var(--page-content-padding)] py-[var(--space-8)] max-w-[860px] w-full mx-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto px-[var(--page-content-padding)] py-[var(--space-8)]">
         <SectionHeader
           level="display"
           title="Component Gallery"

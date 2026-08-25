@@ -68,9 +68,11 @@ export function BrainPane({
     if (!br) return;
 
     const unsubProgress = br.on("brain.extractionProgress", (payload: any) => {
+      if (!isActive) return; // P3: ignore events when pane is hidden
       setExtractionProgress({ done: payload.done, total: payload.total });
     });
     const unsubComplete = br.on("brain.extractionComplete", (payload: any) => {
+      if (!isActive) return; // P3: ignore events when pane is hidden
       setExtractionStatus("complete");
       setExtractionResult(payload);
       refreshStats();
@@ -82,7 +84,7 @@ export function BrainPane({
       unsubProgress();
       unsubComplete();
     };
-  }, [refreshStats]);
+  }, [refreshStats, isActive]);
 
   return (
     <ErrorBoundary>

@@ -68,7 +68,7 @@ export function SettingsPane({
   }, []);
 
   return (
-    <div className="hub-settings-pane" data-active={isActive ? "1" : "0"}>
+    <div className="hub-settings-pane">
       {/* ---- 主布局：左导航 + 右内容 ---- */}
       <div className="hub-settings-layout">
         <nav
