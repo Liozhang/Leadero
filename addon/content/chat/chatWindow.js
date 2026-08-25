@@ -10,7 +10,6 @@ var _initError = null;
 var _initTimerId = null;
 var _fallbackTimerId = null;
 var _readyHandler = null;
-var _themeMq = null;
 var _reinjectTheme = null;
 
 // Minimal diagnostic state (check via: Zotero.debug(JSON.stringify(window.__leaderoDebug)))
@@ -18,76 +17,37 @@ var _debug = { onLoadStart: false, bridgeAtLoad: null, iframeCreated: false, ini
 
 function _dbg(key, val) { _debug[key] = val; }
 
-/** Tag for injected theme styles — removed on re-injection (theme/font-size change) */
+/** Tag for injected base-font style — removed on re-injection (font-size change) */
 var _THEME_STYLE_CLASS = 'leadero-theme-inject';
 
-/** Inject Zotero theme CSS variables from the XUL parent into the iframe */
-function injectThemeVars(iframeDoc) {
+/** Sync the XUL host root font-size into the iframe html so rem calculations
+ *  match Zotero (user font-size / UI-density preference). This is the ONLY
+ *  runtime style sync left: since the 2026-08-25 decoupling batch, leadero
+ *  CSS variables are fully static and light/dark follows prefers-color-scheme
+ *  (driven by Zotero's browser.theme.toolbar-theme) purely in CSS — no
+ *  variable snapshot is injected anymore. */
+function injectBaseFont(iframeDoc) {
   try {
-    // Idempotent: drop the previous snapshot before appending a fresh one
+    // Idempotent: drop the previous style before appending a fresh one
     var stale = iframeDoc.querySelectorAll('head style.' + _THEME_STYLE_CLASS);
     for (var k = 0; k < stale.length; k++) stale[k].remove();
     var cs = window.getComputedStyle(document.documentElement);
-    // Single source: scripts/theme-vars.json → themeVars.js (window.LEADERO_THEME_VARS).
-    // Fallback array kept so a missing themeVars.js never breaks injection.
-    var vars = window.LEADERO_THEME_VARS || [
-      // Core Zotero fill scale (auto-adapts to light/dark theme)
-      '--fill-primary', '--fill-secondary', '--fill-tertiary',
-      '--fill-quarternary', '--fill-quinary', '--fill-senary',
-      // Surface tokens
-      '--material-sidepane', '--material-background', '--material-mix-quarternary', '--material-mix-quinary',
-      // Accent colors (injected values override @media overrides in leadero-tokens.css)
-      '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
-      '--accent-orange', '--accent-teal', '--accent-purple',
-      '--accent-caramel',
-      // Accent alpha variants (used by literature search badges, similarity colors)
-      '--accent-blue-bg', '--accent-blue-faint', '--accent-blue-subtle',
-      '--accent-blue-light', '--accent-blue-medium', '--accent-blue-soft',
-      '--accent-blue-strong', '--accent-blue-ring',
-      '--accent-blue-dark',
-      '--accent-green-bg', '--accent-red-bg', '--accent-yellow-bg',
-      '--accent-yellow-text',
-      '--accent-caramel-bg', '--accent-caramel-light', '--accent-caramel-ring',
-      // Brand
-      '--color-accent', '--leadero-brand', '--leadero-brand-bg',
-      // Typography
-      '--zotero-font-size', '--font-size-base',
-    ];
-    var lines = [];
-    for (var i = 0; i < vars.length; i++) {
-      var val = cs.getPropertyValue(vars[i]).trim();
-      if (val) lines.push(vars[i] + ': ' + val + ';');
-    }
-    // Sync Zotero root font-size into iframe html so rem calculations match Zotero
     var rootFontSize = cs.getPropertyValue('font-size').trim() || '13px';
     var htmlStyle = iframeDoc.createElement('style');
     htmlStyle.setAttribute('class', _THEME_STYLE_CLASS);
     htmlStyle.textContent = 'html { font-size: ' + rootFontSize + '; }';
     iframeDoc.head.appendChild(htmlStyle);
-    if (lines.length === 0) return;
-    var style = iframeDoc.createElement('style');
-    style.setAttribute('class', _THEME_STYLE_CLASS);
-    style.textContent = ':root { ' + lines.join(' ') + ' }';
-    iframeDoc.head.appendChild(style);
-    // Mark root so CSS fallback selector .leadero-root:not(.theme-injected) is disabled
-    var roots = iframeDoc.querySelectorAll('.leadero-root');
-    for (var j = 0; j < roots.length; j++) roots[j].classList.add('theme-injected');
   } catch (ex) { /* cross-origin or not ready */ }
 }
 
-/** Re-inject theme vars at runtime.
- *  In chrome documents prefers-color-scheme follows Zotero's theme pref
- *  (browser.theme.toolbar-theme, incl. auto mode tracking the OS), so a
- *  matchMedia change covers every light/dark switch; UIPropertiesChanged
- *  fires on Zotero font-size / UI-density changes. Without this, the
- *  injected snapshot goes stale until the window is reopened. */
-function watchThemeChanges() {
+/** Re-sync base font when Zotero's font-size / UI-density changes.
+ *  Light/dark switches need no JS — leadero tokens are static with
+ *  @media (prefers-color-scheme) dark overrides in CSS. */
+function watchFontChanges() {
   _reinjectTheme = function() {
     if (!_iframe || !_iframe.contentDocument) return;
-    try { injectThemeVars(_iframe.contentDocument); } catch (ex) {}
+    try { injectBaseFont(_iframe.contentDocument); } catch (ex) {}
   };
-  _themeMq = window.matchMedia('(prefers-color-scheme: dark)');
-  _themeMq.addEventListener('change', _reinjectTheme);
   document.documentElement.addEventListener('UIPropertiesChanged', _reinjectTheme);
 }
 
@@ -164,7 +124,7 @@ function createChatIframe(sessionId, soulId) {
       _readyHandler = null;
     }
     _dbg("loadFallback", true);
-    try { injectThemeVars(_iframe.contentDocument); } catch(ex) {}
+    try { injectBaseFont(_iframe.contentDocument); } catch(ex) {}
     clearTimeout(_initTimerId);
     _initTimerId = setTimeout(initialize, 50);
   });
@@ -295,7 +255,7 @@ async function onLoad() {
   window.addEventListener("message", onIframeMessage);
 
   // Keep injected theme vars in sync with runtime theme/font-size changes
-  watchThemeChanges();
+  watchFontChanges();
 
   // Create chat iframe (React runs inside it)
   createChatIframe(sessionId, soulId);
@@ -308,10 +268,8 @@ function onUnload() {
     window.removeEventListener("message", _readyHandler);
     _readyHandler = null;
   }
-  if (_themeMq && _reinjectTheme) {
-    _themeMq.removeEventListener("change", _reinjectTheme);
+  if (_reinjectTheme) {
     document.documentElement.removeEventListener("UIPropertiesChanged", _reinjectTheme);
-    _themeMq = null;
     _reinjectTheme = null;
   }
   window.removeEventListener("message", onIframeMessage);

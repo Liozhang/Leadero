@@ -11,61 +11,27 @@ var _initTimerId = null;
 var _fallbackTimerId = null;
 var _readyHandler = null;
 var _themeObserver = null;
-var _themeMq = null;
-var _themeMqHandler = null;
 
-/** Tag for injected theme styles — removed on re-injection (theme/font-size change) */
+/** Tag for injected base-font style — removed on re-injection (font-size change) */
 var _THEME_STYLE_CLASS = 'leadero-theme-inject';
 
-/** Inject Zotero theme CSS variables from the XUL parent into the iframe */
-function injectThemeVars(iframeDoc) {
+/** Sync the XUL host root font-size into the iframe html so rem calculations
+ *  match Zotero (user font-size / UI-density preference). This is the ONLY
+ *  runtime style sync left: since the 2026-08-25 decoupling batch, leadero
+ *  CSS variables are fully static and light/dark follows prefers-color-scheme
+ *  (driven by Zotero's browser.theme.toolbar-theme) purely in CSS — no
+ *  variable snapshot is injected anymore. */
+function injectBaseFont(iframeDoc) {
   try {
-    // Idempotent: drop the previous snapshot before appending a fresh one
+    // Idempotent: drop the previous style before appending a fresh one
     var stale = iframeDoc.querySelectorAll('head style.' + _THEME_STYLE_CLASS);
     for (var k = 0; k < stale.length; k++) stale[k].remove();
     var cs = window.getComputedStyle(document.documentElement);
-    // Single source: scripts/theme-vars.json → themeVars.js (window.LEADERO_THEME_VARS).
-    // Fallback array kept so a missing themeVars.js never breaks injection.
-    var vars = window.LEADERO_THEME_VARS || [
-      // Core Zotero fill scale (auto-adapts to light/dark theme)
-      '--fill-primary', '--fill-secondary', '--fill-tertiary',
-      '--fill-quarternary', '--fill-quinary', '--fill-senary',
-      // Surface tokens
-      '--material-sidepane', '--material-background', '--material-mix-quarternary', '--material-mix-quinary',
-      // Accent colors (injected values override @media overrides in leadero-tokens.css)
-      '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
-      '--accent-orange', '--accent-teal', '--accent-purple',
-      '--accent-caramel',
-      // Accent alpha variants (used by literature search badges, similarity colors)
-      '--accent-blue-bg', '--accent-blue-faint', '--accent-blue-subtle',
-      '--accent-blue-light', '--accent-blue-medium', '--accent-blue-soft',
-      '--accent-blue-strong', '--accent-blue-ring',
-      '--accent-blue-dark',
-      '--accent-green-bg', '--accent-red-bg', '--accent-yellow-bg',
-      '--accent-yellow-text',
-      '--accent-caramel-bg', '--accent-caramel-light', '--accent-caramel-ring',
-      // Brand
-      '--color-accent', '--leadero-brand', '--leadero-brand-bg',
-      // Typography
-      '--zotero-font-size', '--font-size-base',
-    ];
-    var lines = [];
-    for (var i = 0; i < vars.length; i++) {
-      var val = cs.getPropertyValue(vars[i]).trim();
-      if (val) lines.push(vars[i] + ': ' + val + ';');
-    }
     var rootFontSize = cs.getPropertyValue('font-size').trim() || '13px';
     var htmlStyle = iframeDoc.createElement('style');
     htmlStyle.setAttribute('class', _THEME_STYLE_CLASS);
     htmlStyle.textContent = 'html { font-size: ' + rootFontSize + '; }';
     iframeDoc.head.appendChild(htmlStyle);
-    if (lines.length === 0) return;
-    var style = iframeDoc.createElement('style');
-    style.setAttribute('class', _THEME_STYLE_CLASS);
-    style.textContent = ':root { ' + lines.join(' ') + ' }';
-    iframeDoc.head.appendChild(style);
-    var roots = iframeDoc.querySelectorAll('.leadero-root');
-    for (var j = 0; j < roots.length; j++) roots[j].classList.add('theme-injected');
   } catch (ex) { /* cross-origin or not ready */ }
 }
 
@@ -126,7 +92,7 @@ function createHubIframe() {
       window.removeEventListener("message", readyHandler);
       _readyHandler = null;
     }
-    try { injectThemeVars(_iframe.contentDocument); } catch(ex) {}
+    try { injectBaseFont(_iframe.contentDocument); } catch(ex) {}
     initialize();
   });
 
@@ -147,17 +113,17 @@ function createHubIframe() {
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
         var detail = _initError ? '<br><br>Error: ' + _initError : '';
-        // iframe contentDocument：injectThemeVars 可能尚未注入 token，用 var(...,fallback)
-        // 兜底（此分支仅在初始化失败时触发，token 不可用时 fallback 保证可读性）。
-        root.innerHTML = '<div style="padding:40px;color:var(--accent-red, #dc2626);font-family:var(--font-sans, sans-serif);text-align:center;">' +
+        // iframe contentDocument：token 全静态（2026-08-25 脱钩），错误分支直接写死色值，
+        // 不引用 token（此分支仅在初始化失败时触发，React 未挂载时 token 可能不可用）。
+        root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
           '<b>' + failMsg + '</b>' +
           detail +
           '<br><br>' + retryMsg + '</div>';
       } else if (container) {
         var errorDiv = container.ownerDocument.createElementNS(_XHTML, "div");
-        // host XUL document 有 Zotero 原生 token（--accent-red / --material-sidepane），
-        // 暗色模式下 #fff 白底刺眼，改用 token 背景 + 错误色 token。
-        errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--material-sidepane, #f5f5f5);color:var(--accent-red, #dc2626);font:var(--font-size-base, 13px) var(--font-sans, sans-serif);");
+        // 错误兜底页直接写死色值（2026-08-25 脱钩批：不再引用 Zotero 原生 token；
+        // 浅灰底 #f5f5f5 在亮暗主题下均可读，错误红 #dc2626）。
+        errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#f5f5f5;color:#dc2626;font:13px sans-serif;");
         errorDiv.innerHTML = '<div style="padding:40px;text-align:center;">' +
           '<b style="font-size:18px;display:block;margin-bottom:8px;">' + failMsg + '</b>' +
           '<span>' + retryMsg + '</span></div>';
@@ -216,29 +182,21 @@ async function onLoad() {
   window.addEventListener("message", onIframeMessage);
   createHubIframe();
 
-  // Watch for Zotero theme changes (light/dark toggle) and re-inject vars
-  // so the Hub iframe updates in real time without requiring a window reopen.
+  // Watch for Zotero font-size / UI-density changes (root style mutations)
+  // and re-sync the base font so the Hub iframe follows without a reopen.
+  // Light/dark switches need no JS: leadero tokens are fully static since the
+  // 2026-08-25 decoupling batch, and in chrome documents prefers-color-scheme
+  // follows Zotero's theme pref (browser.theme.toolbar-theme, incl. auto mode
+  // tracking the OS), so the CSS @media dark overrides switch on their own.
   _themeObserver = new MutationObserver(function () {
     if (_iframe && _iframe.contentDocument) {
-      try { injectThemeVars(_iframe.contentDocument); } catch (ex) {}
+      try { injectBaseFont(_iframe.contentDocument); } catch (ex) {}
     }
   });
   _themeObserver.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['style', 'class'],
   });
-  // Zotero's theme switch is purely media-query driven (no root attribute
-  // change in chrome documents — prefers-color-scheme follows
-  // browser.theme.toolbar-theme, incl. auto mode tracking the OS), so the
-  // MutationObserver above only covers font-size/density mutations. A
-  // matchMedia listener is required to catch actual light/dark switches.
-  _themeMq = window.matchMedia('(prefers-color-scheme: dark)');
-  _themeMqHandler = function () {
-    if (_iframe && _iframe.contentDocument) {
-      try { injectThemeVars(_iframe.contentDocument); } catch (ex) {}
-    }
-  };
-  _themeMq.addEventListener('change', _themeMqHandler);
 }
 
 function onUnload() {
@@ -248,11 +206,6 @@ function onUnload() {
   if (_themeObserver) {
     _themeObserver.disconnect();
     _themeObserver = null;
-  }
-  if (_themeMq && _themeMqHandler) {
-    _themeMq.removeEventListener('change', _themeMqHandler);
-    _themeMq = null;
-    _themeMqHandler = null;
   }
   if (_readyHandler) {
     window.removeEventListener("message", _readyHandler);
