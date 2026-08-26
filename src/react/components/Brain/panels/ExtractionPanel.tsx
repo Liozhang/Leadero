@@ -244,7 +244,12 @@ export function ExtractionPanel({
                 />
                 <span className="leadero-brain-collection-name">{c.name}</span>
                 <span className="leadero-brain-collection-stats">
-                  {c.itemCount} · {c.unprocessed ?? "?"}{" "}
+                  {/* 裸计数加标签（2026-08-26 用户裁决「现在修」）：复用
+                      collection-chip-items-count（同为 collection 条目数语境） */}
+                  {getString("collection-chip-items-count", {
+                    count: c.itemCount,
+                  })}{" "}
+                  · {c.unprocessed ?? "?"}{" "}
                   {getString("brain-extraction-unprocessed-count")}
                 </span>
               </label>

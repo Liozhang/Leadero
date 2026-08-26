@@ -77,12 +77,16 @@ function getDateTime(): Intl.DateTimeFormat {
   const locale = resolveLocale();
   let f = dateTimeCache.get(locale);
   if (!f) {
+    // hourCycle h23：统一 24h 制（v1.70 用户裁决 2026-08-26）——不指定时
+    // en-US 默认 12h+AM/PM，与本族文档承诺 "2024-01-15 14:30" 相悖
+    // （与 formatDate 手工 ISO 同一歧义教训，formatDate 2026-08-24 修）。
     f = new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
+      hourCycle: "h23",
     });
     dateTimeCache.set(locale, f);
   }

@@ -154,12 +154,12 @@ export const HUB_COMMANDS: HubCommand[] = [
     icon: PaletteIconSvg,
     hideFromNav: true,
   },
-  // 开发者：真机组件画廊（palette-only；零漂移终审面，见 HubGalleryPane 头注）
+  // 开发者：真机组件画廊（2026-08-26 侧栏直达：palette 滚动 lock 问题使
+  // palette-only 不可达，用户裁决给直接入口；零漂移终审面，见 HubGalleryPane 头注）
   {
     func: "gallery",
     labelKey: "hub-tab-gallery",
     icon: PaletteIconSvg,
-    hideFromNav: true,
   },
   // 设置：总入口（palette 中归入「设置」分组，排在各分区深链命令之前）
   {
