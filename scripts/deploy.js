@@ -40,6 +40,18 @@ async function deploy() {
     process.exit(1);
   }
 
+  // 0b. Size guard: reactBundle over 10MB means a dev artifact shipped
+  // (2026-08-26 incident: 21MB inline-source-map dev bundle collapsed the
+  // Hub layout in chrome://; prod bundle is ~2.4MB, deploy-safe dev ~5MB).
+  const bundleSize = fs.statSync(path.join(BUILD_DIR, "content/reactBundle.js")).size;
+  if (bundleSize > 10 * 1024 * 1024) {
+    console.error(
+      `❌ deploy aborted: reactBundle.js is ${(bundleSize / 1024 / 1024).toFixed(1)}MB (>10MB) — looks like a dev artifact (inline source map?).`,
+    );
+    console.error(`    → rebuild with production settings (npm run build) or fix webpack devtool`);
+    process.exit(1);
+  }
+
   // 1. Copy build files to extension directory (clean slate to avoid stale files)
   console.log("  → Copying build files...");
   if (fs.existsSync(TARGET_DIR)) {
