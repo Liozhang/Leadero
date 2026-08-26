@@ -401,6 +401,7 @@ active:not-aria-[haspopup]:translate-y-px
 3. **优先使用 `variant="destructive"`** 于不可逆破坏操作（删除、清空）。
 4. **`variant="ghost"`** 仅用于工具栏图标按钮和已明确定义的 ghost 场景。
 5. **不得在 Button 上写 `width`、`min-width`、`max-width`**；需要固定宽度时使用 `className` 配合 `min-w-[Npx]` 并在 spec 中登记。
+6. **可点击行 = 通栏 ghost Button（v1.73 立法，2026-08-26 用户裁决）**：整行可点的列表行（Home 关注行 / 讨论室入口卡 / Graph 节点列表等）统一用 `<Button variant="ghost" className="flex items-center … w-full min-h-[var(--row-height-*)] px-0 text-left min-w-0">` 承载，行间分割线挂行自身 border-top；原型 `.row`（div 容器 + 行尾独立小按钮）为示意形态，真机以整行为准。约束：行内不得再嵌套 Button（嵌套场景如 ReadinessCard「去配置」行，外层退回 div 容器）；行高走 `--row-height-md`(48)/`-lg`(56) 阶梯。
 
 ### 2.6 当前偏差登记
 
@@ -1539,7 +1540,7 @@ assistant 语义发言；用户 = 插话者）：
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
 | tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；v1.36 页头退役后全站统一（`.hub-search-seg` 恢复标准配方） |
-| pane 滚动内容 | `padding: var(--space-8) var(--page-content-padding)` | 全 Hub 唯一配方（**v1.71 布局批 2026-08-26：顶 16 → 上下 32 照原型 .page 立法**；v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；2026-08-25 补位：滚动面同归基座 `overflow-y:auto`+`scrollbar-width:thin`——v1.52b 只迁了 padding 漏了滚动，hub-stats-pane 为 overflow:hidden，底部内容曾不可达；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架；**Settings/Brain 的 `hub-settings-content`/`leadero-brain-content` 仍走旧配方顶 16（tab 行+内容态特化，v1.71 豁免登记）**） |
+| pane 滚动内容 | `padding: var(--space-8) var(--page-content-padding)` | 全 Hub 唯一配方（**v1.71 布局批 2026-08-26：顶 16 → 上下 32 照原型 .page 立法**；v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；2026-08-25 补位：滚动面同归基座 `overflow-y:auto`+`scrollbar-width:thin`——v1.52b 只迁了 padding 漏了滚动，hub-stats-pane 为 overflow:hidden，底部内容曾不可达；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架；**v1.73（2026-08-26 用户裁决）：Settings/Brain 的 `hub-settings-content`/`leadero-brain-content` 自旧配方顶 16 提至本配方上下 32，全 Hub 页面级垂直边距归一**） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
 | 统计合并页分节 | 容器 gap-6 + 分节包装 margin-top-2 = 32 | 与页面分节节奏同值（§18.3 特例登记；v1.52：选择器改裸 `.usage-section-gap` 包装类——原 `.usage-section-title.usage-section-gap` 复合形式永不匹配消费点） |
@@ -1859,6 +1860,14 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 2. **销案登记（结构等价/非出入，勿再立案）**：设置导航常驻——真机为导航列固定+内容列独立滚动，等价原型 `.set-rail` sticky；对话框头/脚常驻——头脚在滚动区外，等价原型 `.dlg` 结构；讨论室右栏 264px 为原型内嵌演示卡尺度（非页面法值，真机 320px 合法）；Graph 左轨 180 vs 172 原型自身不一致（已裁统一 176）；备份组 auto-fit 140 墙 = 真机独有功能、内容墙原则合法。
 3. **死代码/过期注释清退**：`.usage-stats-grid` 顶层 auto-fit 死规则（两消费点全在 duo 半列，固定 repeat(2) 覆写恒生效）——基座改固定 `repeat(2,minmax(0,1fr))`，duo 覆写退役；AiModelsSection/ApiKeysSection 头注 "sticky header" 系过期描述，勘误（代码无 sticky）。
 4. **用户裁决登记**：文献搜索结果摘要**维持铺满**（原型 68ch 行宽否决——信息密度优先）；Profile 三栏中列 `minmax(300px,360px)` 弹性登记为**真机需要**（八维雷达图+维度标签；原型 280 固定系示意值），列距 24 同理，勿「对齐」。
+
+**v1.73 画廊↔原型组件库清账（2026-08-26 画廊审计批；九项用户裁决 + 画廊自愈 + 覆盖补陈列）**：画廊（零漂移终审面）↔ 原型 kit 全量对账后落地：
+
+1. **画廊自身修复（终审资格）**：GraphLegend demo 挂进 relative 示意画布盒（canvas absolute 浮层曾脱离流钉死面板左下角）；NavOutlineDemo 激活态改**品牌红字**（08-25 深夜终裁单源，红左条 demo 与过期注释清除）；Checkbox 暴露 `indeterminate` prop（Base UI Root 原生支持；demo 三态补标签）；画廊 Field 标签列 200→**220px**（v1.61 法值）。
+2. **按原型改（真机随动）**：①锚点/引用/集合 chip 原型化——白底细边框（--border-subtle）+ radius-btn 近直角 + **标题衬线**（quote-chip/collection-chip/画廊 composer chip；hover 收敛 --hub-bg-hover 灯罩）；**衬线红线例外登记**：仅 chip 内论文标题/引文用 --font-serif，「衬线不进控件」红线在此开口（用户裁决 2026-08-26）。②讨论室右栏：容器左缘 2px line-strong（退役 1px hairline）；发言指示 = 行左缘 2px 品牌条（absolute；原在名字右侧，DiscussionPanel+画廊 demo 同步）。③Select 触发器内联化——`inline-flex + w-fit`（退役 w-full；w-fit 防 grid stretch）；需撑满的消费点显式传 `w-full`（存量显式 100% 的 leadero-form-select / research-dash-form-select 不受影响）。④Button 补第六变体 **`danger-ghost`**（透明底红字，行内危险动作；收编 ghost+手写红字类，迁移=触点迁移制）。⑤PdfExcerptDisplay 页文档化——页线（aria-hidden 装饰）+ info 高亮摘录（衬线）+ 底部注脚行（标题左·页数右），对照原型 .pdfx。⑥AvatarGroupCount 方块计数片退役 → 纯文字（原型 .avcount 制）。
+3. **登记为合法分歧（勿再立案）**：Quartile = 真机纯文字四色（Q1绿/Q2青/Q3黄/Q4橙；原型蓝描边徽标否决——符合「语义色只在点与文字」）；雷达图 demo 几何（3 环+顶点+data-blue）登记（真机活件为八维雷达，demo 本系等形重写）；Diff 无行号（真机 update 场景无行号数据，原型 ln 列不实施）；Button 尺寸命名 lg=40px 对应原型 xl（同值异名，shadcn 惯例保留）。
+4. **画廊补陈列（D 组四桶全补）**：浮层五件（GraphFilterDialog 真件挂空数据 / ⌘K 经 HubRoot Provider 真 open / 快捷键捕获=等形复刻（真 modal prefs-bound）/ Lightbox=PaperImages fullview 引导 / Tooltip 专行）；内容渲染三件（diff append 变体 / KaTeX 真管线 / gnet 画布锚点 SVG 等形——节点三形状·边三线型·引文箭头，色板走 --type-*/--data-blue/--leadero-brand）；输入选择件（mono cron 输入 / 百分比滑杆+年份对 / 参与者勾选行 / 知识类型 6 类 dot chips / L1–L5 阶梯——色值用真机 --level-*，非原型灰→蓝）；反馈触发件（warn 横幅+关闭× / 空态图标+主钮 / ErrorState Retry / 图标钮选中态+悬停显影）。
+5. **待办**：滑杆拇指截图呈蓝色而代码为 accent-color 近黑（v1.65 裁决）——疑旧 bundle，重部署复核后销案。
 
 **节标签两制式（v1.43b，2026-08-22 用户否决首版试点后立法）**：
 

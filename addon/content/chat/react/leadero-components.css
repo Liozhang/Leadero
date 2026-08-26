@@ -431,12 +431,16 @@
 .leadero-root .item-chip .attachment-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ==================== CollectionChip ==================== */
+/* v1.73：同 quote-chip 制——白底细边框 + radius-btn（原型 .anchor-chip 族）。 */
 .leadero-root .attachment-chip.collection-chip {
-  background-color: var(--type-method-bg);
+  background-color: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  padding: var(--space-1) var(--space-1-5);
   max-width: min(280px, 100%);
 }
 .leadero-root .collection-chip-icon { color: var(--data-blue); flex-shrink: 0; display: flex; align-items: center; }
-.leadero-root .collection-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--text-primary); }
+.leadero-root .collection-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-family: var(--font-serif); font-size: var(--text-xs); color: var(--text-primary); }
 .leadero-root .collection-chip-count { flex-shrink: 0; font-size: var(--text-2xs); color: var(--text-tertiary); }
 
 .leadero-root .attachment-chip.prompt-chip {
@@ -476,9 +480,14 @@
 }
 
 /* ==================== QuoteChip (compact, unified attachment row) ==================== */
+/* v1.73（2026-08-26 用户裁决「锚点 chip 按原型」）：tint 底退役 → 白底细边框 +
+   radius-btn 近直角（原型 .anchor-chip 制）；标题衬线为「衬线不进控件」红线的
+   登记例外（仅 chip 内论文标题/引文，用户裁决 2026-08-26）。 */
 .leadero-root .attachment-chip.quote-chip {
-  background-color: var(--data-blue-bg);
-  padding: var(--space-0-5) var(--space-2);
+  background-color: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  padding: var(--space-1) var(--space-1-5);
   gap: var(--space-1);
   max-width: min(280px, 100%);
   animation: leadero-attachment-in 0.2s var(--ease-spring);
@@ -491,6 +500,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-serif);
   font-size: var(--text-xs);
   color: var(--text-primary);
   flex: 1;
@@ -506,7 +516,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .attachment-chip.quote-chip.clickable:hover {
-  background-color: var(--data-blue-light);
+  background-color: var(--hub-bg-hover);
 }
 /* Overflow counter when >5 attachments */
 .leadero-root .overflow-chip {
@@ -1460,16 +1470,50 @@
   padding: var(--space-1) 0;
 }
 
-/* PdfExcerptDisplay */
-.leadero-root .tool-result-pdf-title {
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--text-xs);
-  color: var(--text-primary);
+/* PdfExcerptDisplay — v1.73（2026-08-26 用户裁决「按原型」）：页文档形态，
+   对照原型 kit .pdfx（页线 + info 高亮摘录 + 底部注脚行）。 */
+.leadero-root .tool-result-pdfx {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  overflow: hidden;
+  max-width: 320px;
 }
-.leadero-root .tool-result-pdf-meta {
+.leadero-root .tool-result-pdfx-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-3) var(--space-2-5);
+}
+.leadero-root .tool-result-pdfx-l {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-subtle);
+}
+.leadero-root .tool-result-pdfx-hl {
+  border: 1.5px solid var(--data-blue);
+  background: color-mix(in srgb, var(--data-blue) 8%, transparent);
+  border-radius: var(--radius-sharp);
+  padding: var(--space-1) var(--space-1-5);
+  font-family: var(--font-serif);
+  font-size: var(--text-2xs);
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.leadero-root .tool-result-pdfx-cap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--border-subtle);
   font-size: var(--text-2xs);
   color: var(--text-tertiary);
-  margin-top: var(--space-0-5);
+}
+.leadero-root .tool-result-pdfx-cap-pages {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* TextPreview */

@@ -1207,7 +1207,11 @@
      而非最近的已定位祖先（避免 overlay 脱离 content 区覆盖到 tabs 行）。 */
   position: relative;
   overflow-y: auto; scrollbar-width: thin;
-  padding: var(--space-4) var(--page-content-padding);
+  /* v1.73 布局批（2026-08-26 用户裁决「Brain 完整对齐」）：垂直 16→32 照原型
+     .page 立法。节间线不挂 hub-sections——真机六子视图为切换单显（keep-alive），
+     原型 .section 相邻节线只在静态全堆叠演示中存在，单视图结构天然无相邻节；
+     视图内部沿用 overline + margin 分隔（与原型 brain 视图内部一致）。 */
+  padding: var(--space-8) var(--page-content-padding);
   display: flex;
   flex-direction: column;
 }
@@ -2060,7 +2064,9 @@
 .leadero-root .hub-settings-content {
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: var(--space-4) var(--page-content-padding);
+  /* v1.73 布局批（2026-08-26 用户裁决）：垂直 16→32 照原型 .page 立法，
+     与 Home/Following/Stats/Gallery 四页拉平。 */
+  padding: var(--space-8) var(--page-content-padding);
   min-height: 0;
 }
 

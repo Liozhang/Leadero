@@ -94,7 +94,7 @@ const CONTRACT = [
   [
     "leadero-hub.css",
     ".leadero-root .hub-settings-content",
-    "padding: var(--space-4) var(--page-content-padding)",
+    "padding: var(--space-8) var(--page-content-padding)",
   ],
   [
     "leadero-usage.css",
@@ -104,7 +104,7 @@ const CONTRACT = [
   [
     "leadero-hub.css",
     ".leadero-root .leadero-brain-content",
-    "padding: var(--space-4) var(--page-content-padding)",
+    "padding: var(--space-8) var(--page-content-padding)",
   ],
 
   // ── 节奏：分节内 gap-4 / 页面分节 gap-8 / PAGE 头→内容 gap-8
