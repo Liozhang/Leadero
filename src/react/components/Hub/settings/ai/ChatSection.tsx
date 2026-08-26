@@ -11,7 +11,7 @@ import { ToggleField } from "../shared/PrefFields";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { TrashIconSvg, DownloadIconSvg } from "../../../../utils/icons";
 import Button from "@/components/ui/button";
 import { ICON } from "../../../../utils/iconSizes";

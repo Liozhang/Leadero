@@ -27,7 +27,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import Button from "@/components/ui/button";
 

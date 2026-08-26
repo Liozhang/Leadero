@@ -37,7 +37,7 @@ import { usePref } from "../../../../hooks/usePref";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { getBridge } from "../../../../utils/bridge";
 import { safeDebug } from "../../../../../utils/logger";

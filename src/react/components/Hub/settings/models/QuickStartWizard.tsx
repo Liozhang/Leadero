@@ -18,7 +18,7 @@ import { hubRequest } from "../../../../utils/hubBridge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../../../../utils/logger";
 
 interface PresetProvider {

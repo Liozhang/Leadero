@@ -27,7 +27,7 @@ import { getString } from "../../../../utils/locale";
 import { usePref } from "../../../../hooks/usePref";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { Toggle } from "@/components/ui/switch";
 import { Select } from "@/components/ui/select";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";

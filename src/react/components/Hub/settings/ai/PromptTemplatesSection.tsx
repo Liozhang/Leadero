@@ -16,7 +16,7 @@ import { SettingsSectionHeader } from "../shared/SectionHeader";
 import { usePref } from "../../../../hooks/usePref";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/input";
 import { SectionLoading } from "../shared/SectionLoading";

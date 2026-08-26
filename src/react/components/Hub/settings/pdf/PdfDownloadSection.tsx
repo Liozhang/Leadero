@@ -15,7 +15,7 @@ import { SettingsSectionHeader } from "../shared/SectionHeader";
 import { NumberField, TextField } from "../shared/PrefFields";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import Button from "@/components/ui/button";

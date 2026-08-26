@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../../utils/locale";
 import { toErrorMessage } from "../../../../utils/error";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import {
   Dialog,
   DialogContent,

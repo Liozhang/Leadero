@@ -19,7 +19,7 @@ import { ToggleField } from "../shared/PrefFields";
 import { SectionLoading } from "../shared/SectionLoading";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { Textarea } from "@/components/ui/textarea";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { AlertCircleIconSvg } from "../../../../utils/icons";

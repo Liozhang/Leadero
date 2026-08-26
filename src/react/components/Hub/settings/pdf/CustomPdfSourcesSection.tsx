@@ -24,7 +24,7 @@ import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "../shared/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Toggle } from "@/components/ui/switch";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";

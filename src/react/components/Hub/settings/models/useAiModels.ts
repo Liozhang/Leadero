@@ -17,7 +17,7 @@ import { usePref } from "../../../../hooks/usePref";
 import { getBridge } from "../../../../utils/bridge";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import type { ProviderRow, ModelRow, CapabilityRows, Feature } from "./aiModelsTypes";
 
 export function useAiModels() {

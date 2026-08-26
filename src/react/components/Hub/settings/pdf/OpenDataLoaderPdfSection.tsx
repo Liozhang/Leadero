@@ -21,7 +21,7 @@ import {
 import { usePref } from "../../../../hooks/usePref";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import Button from "@/components/ui/button";
 import { safeDebug } from "../../../../../utils/logger";
 

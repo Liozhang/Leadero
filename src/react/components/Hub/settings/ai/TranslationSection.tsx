@@ -11,7 +11,7 @@ import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "../shared/SectionHeader";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
 import { ToggleField, NumberField, SelectField, TextField } from "../shared/PrefFields";
 import { usePref } from "../../../../hooks/usePref";
