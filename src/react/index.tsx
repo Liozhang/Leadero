@@ -16,7 +16,7 @@ import { PaperGraphSection } from "./components/Graph/PaperGraphSection";
 import { HubRoot } from "./components/Hub/HubRoot";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
-import { ToastProvider } from "./components/ui/Toast";
+import { ToastProvider } from "./components/ui/toast";
 import { BackendEventNotifier } from "./components/ui/BackendEventNotifier";
 import { PortalScopeRoot } from "./components/ui/portal-scope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";

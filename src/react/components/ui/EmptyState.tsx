@@ -42,22 +42,22 @@ function EmptyState({
       data-slot="empty-state"
       className={cn(
         // v1.44 原子批：空态去盒（§23 融合——容器不存在，聚焦留白承担引导）
-        "flex flex-col items-center justify-center gap-1.5 py-6 text-center",
+        "flex flex-col items-center justify-center gap-1.5 py-[26px] text-center",
         className,
       )}
       role="status"
       aria-busy={busy || undefined}
     >
       {icon && (
-        <div className="text-muted-foreground flex shrink-0 items-center justify-center [&>svg]:size-10">
+        <div className="text-muted-foreground flex shrink-0 items-center justify-center [&>svg]:size-7">
           {icon}
         </div>
       )}
       {title && (
-        <div className="text-foreground text-sm font-medium">{title}</div>
+        <div className="text-foreground text-[13px] font-medium">{title}</div>
       )}
       {desc && (
-        <div className="text-muted-foreground max-w-[36ch] text-sm">{desc}</div>
+        <div className="text-muted-foreground max-w-[36ch] text-xs">{desc}</div>
       )}
       {children}
     </div>

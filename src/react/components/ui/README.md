@@ -43,7 +43,7 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 
 | 层              | 命名                            | 职责                                                                      | 底层依赖                | 示例                                                                                                                                         |
 | --------------- | ------------------------------- | ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. 原语**     | lowercase(`button.tsx`)         | 交互原语,直接封装 `@base-ui/react`,无业务逻辑,对齐 shadcn registry 可升级 | `@base-ui/react/*`      | `button` `dialog` `select` `tabs` `slider` `number-field` `tooltip` `toast` `menu` `combobox` `scroll-area` `sheet` `sidebar` … |
+| **A. 原语**     | lowercase(`button.tsx`)         | 交互原语,直接封装 `@base-ui/react`,无业务逻辑,对齐 shadcn registry 可升级 | `@base-ui/react/*`      | `button` `dialog` `select` `tabs` `slider` `number-field` `tooltip` `toast` `menu` `combobox` `scroll-area` `sidebar` … |
 | **B. molecule** | PascalCase(`ConfirmDialog.tsx`) | 叠在原语上的复合组件,允许业务语义,必须用 `cn()` 合并 className            | 原语 + `cn()`           | `ConfirmDialog`(dialog+button) `ErrorBanner`(alert) `Badge` `EmptyState` `SidebarPane` `DetailPanel` `TagInput` `ConfirmButton` `ThemeScope` |
 | **C. 视觉分子** | PascalCase                      | 纯展示/动画的 SVG+CSS 组件,功能性(非装饰),跨页复用                        | Tailwind + token,`cn()` | `Spinner` `GlobeSpinner` `OrbitRings`                                                                            |
 
@@ -115,7 +115,7 @@ shadcn **Base UI 本身不提供页面/布局原语**(它是 headless 组件库)
 `HubSidebar.tsx`(任务/上下文面板)是 13 行薄壳 `<aside>`,与 app 导航侧栏(`HubAppSidebar`,shadcn Sidebar 块)实现不同。**主动延后完整迁移**的理由:
 
 1. **语义不同**:任务面板是上下文内容容器,非可折叠导航;套 `collapsible="icon"` 折叠模式不适用。
-2. **iframe 布局约束**:Zotero 插件 iframe 的尺寸/滚动由宿主决定,shadcn Sidebar 的 mobile Sheet 态 + 宽度 CSS var 行为需 GUI 实测,无法仅静态验证。
+2. **iframe 布局约束**:Zotero 插件 iframe 的尺寸/滚动由宿主决定,shadcn Sidebar 的宽度 CSS var 行为需 GUI 实测,无法仅静态验证（mobile Sheet 态已退役 2026-08-26:窗口 min 900×600 立法下恒桌面）。
 3. **token 并无错位**:`--dash-nav-width`(任务面板宽,Layer-3 合法)与 `--sidebar-width`(导航栏宽)是**不同语义**,无需合并。
    → 如未来要统一,需在 Zotero 实跑验证折叠/滚动/移动态后再动。
 

@@ -18,7 +18,7 @@
  *   toast.success('已复制');
  *   toast.error('失败', 5000, { label: '重试', onClick: retry });
  *
- * @module react/components/ui/Toast
+ * @module react/components/ui/toast
  */
 
 import React, { createContext, useContext, useMemo } from "react";
@@ -162,7 +162,7 @@ function ToastViewport({
             key={t.id}
             toast={t}
             className={cn(
-              "pointer-events-auto rounded-[var(--card-radius)] flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-[var(--shadow-md)]",
+              "pointer-events-auto rounded-[var(--card-radius)] flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-[var(--shadow-pop)]",
               t.type === "success" && "border-l-4 border-l-success",
               t.type === "error" && "border-l-4 border-l-destructive",
               t.type === "warning" && "border-l-4 border-l-warning",

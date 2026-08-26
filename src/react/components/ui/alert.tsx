@@ -62,7 +62,7 @@ function Banner({
       role={tone === "error" ? "alert" : "status"}
       aria-live={tone === "error" ? "assertive" : "polite"}
       className={cn(
-        "flex items-center gap-3 rounded-[var(--card-radius)] border px-3 py-2 text-xs",
+        "flex items-center gap-3 rounded-[var(--card-radius)] border py-[9px] px-3 text-[12.5px]",
         TONE_CLASS[tone],
         className,
       )}

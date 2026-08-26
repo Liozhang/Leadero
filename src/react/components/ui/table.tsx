@@ -22,7 +22,7 @@ function Table({
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-xs", className)}
+        className={cn("w-full caption-bottom text-[12.5px]", className)}
         {...props}
       />
     </div>
@@ -79,7 +79,7 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "py-1.5 px-2 text-left align-middle text-[length:var(--text-2xs)] font-semibold uppercase tracking-wide text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "p-2 text-left align-middle text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
