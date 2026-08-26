@@ -106,6 +106,24 @@
 | Quartile 徽标 | Q1-Q4 蓝透明阶梯 | 外部结果卡 | 未演示（随搜索页细化） |
 | 图谱画布/图例/缩放簇 | SVG 画布 + 线型图例 + 悬停缩放钮 | GraphPane | 未演示（数据可视化，随图谱页原型补） |
 
+## 六点五、内容渲染 · 工具输出 · Markdown 富块（2026-08-26 画廊回写）
+
+对应原型 kit 第十节（2026-08-25 内容渲染批）。全部挂真实组件入画
+（gallery/GalleryContentRendering.tsx）：
+
+| 组件/形态 | 具体形式 | Hub 消费面 | 原型演示 |
+|---|---|---|---|
+| Diff 视图 | replace 双列红绿 / update 行级 del+add + 行号 | AgentRun 工具调用 | §10 .diff |
+| 代码块 | 语言标签 + 复制 + 20 行折叠 | Markdown CodeBlock | §10 .codebox |
+| 代码输出 | stdout mono 块 | CodeResultDisplay | §10 .codebox |
+| PDF 节选 | 标题 + 页数 + mono 文本 + 截断展开 | PdfExcerptDisplay | §10 .pdfx |
+| 论文图网格 | 缩略卡 + Fig 标签 + 页码 + 放大 | PaperImagesDisplay | §10 .imggrid |
+| 图像结果 | SVG data-url 渲染 + Open/Save | ImageResultDisplay | §10 .imgcard |
+| 附件 chip | 图缩略 / Zotero 条目 / 文件 chip + 移除钮 | AttachmentPreview | §10 .atch |
+| 拖放层 | 虚线框 + 类型图标 + 计数 | DragDropOverlay | §10 .dropzone |
+| 地球 spinner | 双层渐变大陆 + 轨道环 | GlobeSpinner | §10 .globe |
+| 活图容器 | mermaid/svg 渲染位 + 灰底画布 | MermaidBlock | §10 .dgm（画廊不挂：mermaid 运行时按需注入，静态陈列无法承载异步渲染，形态锚点以原型为准） |
+
 ## 七、结构 · 导航 · 讨论室
 
 | 组件/形态 | 具体形式 | Hub 消费面 | 原型演示 |

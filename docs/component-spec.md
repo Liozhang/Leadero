@@ -162,12 +162,12 @@
 | `--shadow-xs`       | `0 1px 2px rgba(0,0,0,0.05)`   | 官方组件默认微影（Input 等） |
 | `--shadow-sm`       | `0 1px 2px rgba(0,0,0,0.06)`   | 微浮层（v1.17 单层扁平）     |
 | `--shadow-md`       | `0 2px 6px rgba(0,0,0,0.08)`   | 下拉面板、Popover            |
-| `--shadow-lg`       | `0 8px 24px rgba(0,0,0,0.12)`  | Dialog、Toast、Sheet、主浮层 |
+| `--shadow-lg`       | `0 8px 24px rgba(0,0,0,0.12)`  | Dialog、Toast、主浮层        |
 | `--shadow-panel`    | `-4px 0 16px rgba(0,0,0,0.06)` | 侧栏抽屉（右侧，仅浮层语境） |
 | `--shadow-vignette` | `inset 0 0 80px 0 var(--surface-tint)`                      | 力导向图暗角（仅图谱画布）   |
 
 > **[MUST]** 阴影必须使用上述令牌，不得硬编码 `rgba` 值。
-> **[SHOULD]** 同一浮层层级内的组件阴影保持一致（Dialog/Toast/Sheet 同级用 `shadow-lg`；下拉/菜单/Popover 同级用 `shadow-md`，与 §19.1 法则 4 配方一致）。
+> **[SHOULD]** 同一浮层层级内的组件阴影保持一致（Dialog/Toast 同级用 `shadow-lg`；下拉/菜单/Popover 同级用 `shadow-md`，与 §19.1 法则 4 配方一致）。
 
 ### 1.5 焦点环系统（[MUST]）
 
@@ -239,7 +239,7 @@
 | ------- | --------------------------------------- | ------------- | ----------------- | ------------------------------ |
 | L0 页面 | `--hub-bg-page` / `--card-bg` | 无            | 无                | Hub 主背景、Settings 内容区    |
 | L1 浮起 | `--hub-bg-elev`                         | 无（border-only，§19.1 法则 2） | `--stroke-thin` | 设置卡片、侧栏悬浮项、统计卡   |
-| L2 浮层 | `--card-bg`                   | `--shadow-lg` | `--border-border` | Dialog、Toast、Sheet、Dropdown |
+| L2 浮层 | `--card-bg`                   | `--shadow-lg` | `--border-border` | Dialog、Toast、Dropdown       |
 | L3 模态 | `--card-bg`                   | `--shadow-lg` | 无                | Modal（全屏遮罩上）            |
 
 > **[MUST]** L1 静态卡片 = 边框单信号（border-only，零投影）；阴影只属于浮层（见 §19.1 法则 2，2026-08-19 修正与 §19 冲突）。
@@ -959,20 +959,12 @@ hub-pane-slot (flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden)
 
 > **[MUST]** 内容必须放在 Viewport 内部——它是唯一 `overflow:scroll` 元素，滚动条靠测量它定位。
 
-### 14.7 Sheet（[MUST]）
+### 14.7 Sheet（已退役 2026-08-26）
 
-**文件**: `src/react/components/ui/sheet.tsx` · **底层**: `@base-ui/react/dialog`，Portal 经 `useReuiPortal()`
-
-| 属性     | 值                                                                                 |
-| -------- | ---------------------------------------------------------------------------------- |
-| Overlay  | 官方 `fixed inset-0 z-modal bg-black/50`，`data-starting/ending-style` 淡入淡出    |
-| Content  | 按 side 平移 `2.5rem` + 淡入（`data-starting/ending-style`），`data-side` 标注方向 |
-| 关闭按钮 | `Button ghost icon` + `XIcon size-4` + sr-only                                     |
-| Footer   | `flex flex-col mt-auto`                                                            |
-
-**side**（默认 right）: top / right / bottom / left。**props**: `showCloseButton?`（默认 true）。
-
-> **[MUST]** Portal 必须经 `useReuiPortal()` 解 ref 后传 container（见 §14.23）。
+~~`src/react/components/ui/sheet.tsx`~~ 已删除（用户裁决）：唯一消费点是 sidebar 的 mobile 态，
+两独立窗口 min 900×600 立法下 `isMobile` 恒 false，为死路径。sidebar.tsx 同批剥离
+openMobile/isMobile 管线，`hooks/use-mobile.ts` 连带退役。若未来需要侧滑抽屉形态，
+以原型铸原语为前置（三体分工：原型=裁决载体）。
 
 ### 14.8 DropdownMenu（[MUST]）
 
@@ -1584,9 +1576,9 @@ assistant 语义发言；用户 = 插话者）：
 3. **[MUST] hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY/scale 位移。
 4. **[MUST] 浮层边缘配方（v1.42 立法，用户裁决「浮层都要立法」）**：浮层表面**豁免法则 1 的 XOR 禁令**——border 与阴影允许组合（空间抬升语义的成对信号，shadcn/Linear 惯例），但两者必须各走法定词汇：
    - border 一律 `1px var(--border-subtle)`（或 Tailwind `border-input`）；
-   - 阴影一律 §1.4 阶梯：下拉/菜单/Popover = `--shadow-md`，Dialog/Toast/Sheet/主浮层 = `--shadow-lg`（画布浮层可用 `--shadow-sm`）。
+   - 阴影一律 §1.4 阶梯：下拉/菜单/Popover = `--shadow-md`，Dialog/Toast/主浮层 = `--shadow-lg`（画布浮层可用 `--shadow-sm`）。
 
-   **浮层清单（法定判据：脱离文档流、悬浮于内容之上、通常消费 `--z-dropdown` 及以上层级）**：Dialog/Sheet、Popover、DropdownMenu、ContextMenu、菜单面板、Toast、Tooltip、命令面板、搜索下拉，以及画布浮层（图谱 legend/zoom/tooltip、聊天 scroll-down、热图 tooltip）。
+   **浮层清单（法定判据：脱离文档流、悬浮于内容之上、通常消费 `--z-dropdown` 及以上层级）**：Dialog、Popover、DropdownMenu、ContextMenu、菜单面板、Toast、Tooltip、命令面板、搜索下拉，以及画布浮层（图谱 legend/zoom/tooltip、聊天 scroll-down、热图 tooltip）。
 
    单一机制（shadow-only 或 border-only）在浮层上同样合法——组合是**允许**而非必须（判例：2026-08-21 深扫把 graph-legend、scroll-down 收敛为 shadow-only，保留）。
 
@@ -2005,7 +1997,7 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 | 分组      | 组件                                                                                                                                                                                                                                                                                                                                        | 规格章节                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | ui        | Button / Input / Textarea / Select / Checkbox / Switch / Dialog / Tabs / Sidebar / Badge / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog                                                                                                                                                          | §2–11                                          |
-| ui        | Alert(Banner) / Avatar / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / SidebarPane / ErrorBoundary / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState / SectionHeader | §14                                             |
+| ui        | Alert(Banner) / Avatar / Skeleton / Slider / ScrollArea / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / SidebarPane / ErrorBoundary / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState / SectionHeader | §14                                             |
 | Hub 复合  | SettingsSectionHeader / PrefFields / TabBar / ApiKeyInput / SectionLoading / QuickStartWizard / CommandPalette / MethodSelector / CronManagerPanel / TaskContextPanel / DashboardPanel / HubSidebar                                                                                                                        | §15                                             |
 | 容器      | HubShell / SettingsPane / Settings Card / Dialog 布局 / AutomationPane / Hub Pane Slot / 响应式断点                                                                                                                                                                                                                                         | §13                                             |
 | 聊天      | 消息区 / Markdown / Citation / 流式滚动 / 输入区 / 进度与 Thinking / 交互卡片 / 空态                                                                                                                                                                                                                                                        | §16                                             |
