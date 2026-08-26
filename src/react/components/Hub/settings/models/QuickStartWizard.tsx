@@ -80,7 +80,7 @@ export function QuickStartWizard({
     [presets, providerId],
   );
 
-  // OAuth presets (Copilot / Codex device flow, HuggingFace loopback) sign in
+  // OAuth presets (Copilot / Codex device flow, Google loopback) sign in
   // with the user's account instead of an API key. The host maps presets
   // without authMode to "api_key", so this covers every key-based provider.
   const isOAuth = !!selected && selected.authMode !== "api_key";

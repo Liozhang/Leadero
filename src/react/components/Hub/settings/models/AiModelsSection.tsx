@@ -10,9 +10,9 @@
  *
  * 数据与动作在 useAiModels；类型/映射在 aiModelsTypes；本文件只做视图组装。
  *
- * OAuth 管理（2026-08-26）：会话型 provider（Copilot/Codex/HuggingFace）的
- * apiKey 输入只读，卡片内提供登录/登出/重新登录；取 key 型（OpenRouter）
- * 保留手动粘贴路径，另提供 OAuth 登录取 key 与登出（清 key）。
+ * OAuth 管理（2026-08-26）：会话型 provider（Copilot/Codex，及登录后的
+ * Google）的 apiKey 输入只读，卡片内提供登录/登出/重新登录；取 key 型
+ * （OpenRouter）保留手动粘贴路径，另提供 OAuth 登录取 key 与登出（清 key）。
  *
  * @module react/components/Hub/settings/models/AiModelsSection
  */
@@ -135,7 +135,7 @@ export function AiModelsSection(): React.ReactElement {
             )}
             {visibleProviders.length > 0 &&
               visibleProviders.map((p) => {
-                // OAuth 会话型（authMode ≠ api_key：Copilot/Codex/HuggingFace）；
+                // OAuth 会话型（authMode ≠ api_key：Copilot/Codex/已登录的 Google）；
                 // openrouter 等取 key 型保持 api_key，另行判断。
                 const isOAuth = !!p.authMode && p.authMode !== "api_key";
                 const isOAuthKeyProvider = OAUTH_KEY_ACQUISITION_IDS.has(p.id);

@@ -23,7 +23,6 @@ import type {
 import type { AIFeature } from "../../types/config";
 import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
-import * as HuggingFaceAuth from "../../core/auth/HuggingFaceAuth";
 import * as GoogleAuth from "../../core/auth/GoogleAuth";
 
 export class UnifiedAIProvider implements IAIProvider {
@@ -151,19 +150,6 @@ export class UnifiedAIProvider implements IAIProvider {
     if (authMode === "codex_auth") {
       return (async (input: any, init: any = {}) => {
         const token = await CodexAuth.getValidAccessToken();
-        return baseFetch(input, {
-          ...init,
-          headers: {
-            ...(init.headers || {}),
-            Authorization: `Bearer ${token}`,
-          },
-        });
-      }) as any;
-    }
-
-    if (authMode === "huggingface_auth") {
-      return (async (input: any, init: any = {}) => {
-        const token = await HuggingFaceAuth.getValidAccessToken();
         return baseFetch(input, {
           ...init,
           headers: {
@@ -486,13 +472,6 @@ export class UnifiedAIProvider implements IAIProvider {
         headers['Authorization'] = `Bearer ${token}`;
       } catch (e: any) {
         throw new Error(`Codex authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
-      }
-    } else if (this.currentAuthMode === "huggingface_auth") {
-      try {
-        const token = await HuggingFaceAuth.getValidAccessToken();
-        headers['Authorization'] = `Bearer ${token}`;
-      } catch (e: any) {
-        throw new Error(`HuggingFace authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
       }
     } else if (this.currentAuthMode === "google_auth") {
       try {

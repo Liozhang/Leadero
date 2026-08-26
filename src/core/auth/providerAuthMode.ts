@@ -12,7 +12,6 @@ import type { AuthMode } from "../../types/provider";
 import { PRESET_PROVIDERS } from "../../types/provider";
 import * as CopilotAuth from "./CopilotAuth";
 import * as CodexAuth from "./CodexAuth";
-import * as HuggingFaceAuth from "./HuggingFaceAuth";
 import * as OpenRouterAuth from "./OpenRouterAuth";
 import * as GoogleAuth from "./GoogleAuth";
 
@@ -33,7 +32,6 @@ export function isProviderOAuthActive(provider: {
 }): boolean {
   if (provider.authMode === "copilot_auth") return CopilotAuth.isCopilotLoggedIn();
   if (provider.authMode === "codex_auth") return CodexAuth.isCodexLoggedIn();
-  if (provider.authMode === "huggingface_auth") return HuggingFaceAuth.isLoggedIn();
   if (provider.authMode === "google_auth") return GoogleAuth.isLoggedIn();
   // OpenRouter keeps authMode "api_key" (the OAuth product IS a plain key);
   // "signed in" means the key was acquired via OAuth and is still present.

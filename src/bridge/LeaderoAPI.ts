@@ -24,7 +24,6 @@ import { toErrorMessage } from "../utils/error";
 import { CrossDomainEngine } from "../core/crossdomain/CrossDomainEngine";
 import * as CopilotAuth from "../core/auth/CopilotAuth";
 import * as CodexAuth from "../core/auth/CodexAuth";
-import * as HuggingFaceAuth from "../core/auth/HuggingFaceAuth";
 import * as OpenRouterAuth from "../core/auth/OpenRouterAuth";
 import * as GoogleAuth from "../core/auth/GoogleAuth";
 import { createPkcePair, randomState } from "../core/auth/pkce";
@@ -388,47 +387,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
             cancelled,
           });
           await CodexAuth.getValidAccessToken();
-        } else if (authMode === "huggingface_auth") {
-          if (!HuggingFaceAuth.hasRegisteredClient()) {
-            throw new Error(
-              "HuggingFace OAuth client id is not configured — register the LeadeRo app (huggingface.co/settings/oauth) and fill HF_CLIENT_ID in HuggingFaceAuth.ts.",
-            );
-          }
-          const pkce = await createPkcePair();
-          const state = randomState();
-          const loopback = await startLoopbackServer();
-          const loginUrl = HuggingFaceAuth.buildLoginUrl({
-            redirectUri: loopback.redirectUri,
-            state,
-            codeChallenge: pkce.challenge,
-          });
-          Zotero.launchURL(loginUrl);
-          const ok = Services.prompt.confirm(
-            (Zotero as any).NULL_WIN,
-            "HuggingFace",
-            getString("pref-oauth-loopback-wait"),
-          );
-          if (!ok) {
-            loopback.close();
-            return;
-          }
-          const params = await loopback.waitForCallback(180_000);
-          const error = params.get("error");
-          if (error) {
-            throw new Error(`HuggingFace authorization failed: ${error}`);
-          }
-          if (params.get("state") !== state) {
-            throw new Error("OAuth state mismatch — aborting to prevent CSRF.");
-          }
-          const code = params.get("code");
-          if (!code) {
-            throw new Error("HuggingFace callback missing authorization code.");
-          }
-          await HuggingFaceAuth.exchangeCodeForTokens({
-            code,
-            codeVerifier: pkce.verifier,
-            redirectUri: loopback.redirectUri,
-          });
         }
       },
       logoutOAuth: async (providerId: string) => {
@@ -442,9 +400,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
         } else if (authMode === "codex_auth") {
           CodexAuth.clearStoredTokens();
           CodexAuth.clearTokenCache();
-        } else if (authMode === "huggingface_auth") {
-          HuggingFaceAuth.clearStoredTokens();
-          HuggingFaceAuth.clearTokenCache();
         } else if (providerId === "openrouter" && authMode === "api_key") {
           OpenRouterAuth.clearOAuthKey();
           await setProviderApiKey({ providerId: "openrouter", apiKey: "" });

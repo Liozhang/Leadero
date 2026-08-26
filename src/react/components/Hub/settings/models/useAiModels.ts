@@ -239,7 +239,7 @@ export function useAiModels() {
     }
   }, [confirm, embeddingTarget, refresh, toast]);
 
-  // ---- OAuth 登录态与动作（Copilot/Codex/HuggingFace 会话 + OpenRouter 取 key）----
+  // ---- OAuth 登录态与动作（Copilot/Codex/Google 会话 + OpenRouter 取 key）----
   const [oauthStatus, setOauthStatus] = useState<Record<string, boolean>>({});
   const [oauthBusy, setOauthBusy] = useState<string | null>(null);
 

@@ -12,7 +12,6 @@ export type AuthMode =
   | "api_key"
   | "copilot_auth"
   | "codex_auth"
-  | "huggingface_auth"
   | "google_auth";
 
 /** Default model parameters per provider */
@@ -71,7 +70,7 @@ export const PRESET_PROVIDERS: ProviderConfig[] = [
     defaultParams: { temperature: 0.7, contextWindow: 1048576, maxOutputTokens: 8192 } },
   { id: "openrouter", name: "OpenRouter", adapter: "openai", baseUrl: "https://openrouter.ai/api/v1", apiKey: "", isPreset: true,
     defaultParams: { temperature: 0.7, contextWindow: 128000 } },
-  { id: "huggingface", name: "HuggingFace", adapter: "openai", baseUrl: "https://router.huggingface.co/v1", apiKey: "", isPreset: true, authMode: "huggingface_auth",
+  { id: "huggingface", name: "HuggingFace", adapter: "openai", baseUrl: "https://router.huggingface.co/v1", apiKey: "", isPreset: true,
     recommendedModels: ["deepseek-ai/DeepSeek-V3-0324", "meta-llama/Llama-3.3-70B-Instruct", "Qwen/Qwen3-235B-A22B", "openai/gpt-oss-120b"],
     defaultParams: { temperature: 0.7, contextWindow: 128000, maxOutputTokens: 8192 } },
   { id: "mistral", name: "Mistral AI", adapter: "openai", baseUrl: "https://api.mistral.ai/v1", apiKey: "", isPreset: true,
