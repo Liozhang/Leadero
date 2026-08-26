@@ -146,7 +146,8 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
 
   // Scroll focused item into view
   useEffect(() => {
-    const el = document.querySelector('[data-picker-focused]');
+    // ="true" 限定：非焦点项渲染 data-picker-focused="false"，裸选择器恒命中第 0 项
+    const el = document.querySelector('[data-picker-focused="true"]');
     el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 

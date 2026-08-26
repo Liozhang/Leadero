@@ -245,9 +245,11 @@ function CommandPaletteOverlay({
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [filtered]);
 
-  // 焦点项滚入视口
+  // 焦点项滚入视口（选择器必须限定 ="true"：非焦点项也渲染 data-focused="false"，
+  // 裸 [data-focused] 恒命中第 0 项——曾致滚轮滚动被 onMouseEnter 焦点变更
+  // 触发 scrollIntoView(第0项) 拉回顶端，键盘导航同样滚不对）
   useEffect(() => {
-    const el = listRef.current?.querySelector('[data-focused]');
+    const el = listRef.current?.querySelector('[data-focused="true"]');
     el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 

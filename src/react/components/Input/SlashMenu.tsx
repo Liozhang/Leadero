@@ -117,7 +117,8 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    const el = menuRef.current?.querySelector('[data-focused]');
+    // ="true" 限定：非焦点项渲染 data-focused="false"，裸选择器恒命中第 0 项
+    const el = menuRef.current?.querySelector('[data-focused="true"]');
     el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 
