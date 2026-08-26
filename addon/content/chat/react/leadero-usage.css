@@ -29,16 +29,20 @@
   font-size: var(--text-base);
   color: var(--text-primary);
   background: transparent;
-  padding: var(--space-4) var(--page-content-padding);
-  gap: var(--space-6);
+  /* v1.71 布局批（2026-08-26 用户裁决「立法上下 32 照原型 .page」）：
+     原顶 16 → 上下 32；水平维持 --page-content-padding(40)。
+     gap-24 退役——节间距由 hub-sections 节内 py-24 制承担（gap 叠加会翻倍）。 */
+  padding: var(--space-8) var(--page-content-padding);
 }
 
 /* ── Tab Content Panel (shared flex container for tab sub-views) ── */
 /* ── Stats Cards ── */
+/* v1.72 布局审计（2026-08-26）：顶层 auto-fit 死规则清退——两个消费点（token/阅读卡组）
+   全在 usage-cards-duo 半列内，固定 repeat(2) 覆写恒生效；原型网格=固定列数原则，基座即法值 */
 .leadero-root .usage-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4); /* v1.52 S7：StatCard 网格 gap 全站统一 16 */
 }
 
 /* ── 双列卡片区（hub-redesign duo 节奏；§18 gap-8）── */
@@ -57,11 +61,7 @@
   flex-direction: column;
   gap: var(--space-4); /* 分节内 标题→内容（§18） */
 }
-/* 半宽列内卡片网格：固定 2×N（原 auto-fit minmax(180px) 在半宽会退化成单列） */
-.leadero-root .usage-cards-duo .usage-stats-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4); /* v1.52 S7：StatCard 网格 gap 全站统一 16 */
-}
+/* 半宽列内卡片网格覆写随 v1.72 死规则清退一并退役（基座已是固定 repeat(2)） */
 
 /* ── 活动日历（双序列合并热图）── */
 /* 标题块：标题 + 独立副标题行（窗口注记下移成 subtitle，比行内小注更醒目——
@@ -683,6 +683,8 @@
 }
 
 /* ── Grid: row1 = side-left | radar | side-right, row2 = full-width details ── */
+/* v1.72 登记（2026-08-26 用户裁决）：中列 300-360px 弹性 = 真机需要（八维雷达图+
+   维度标签），原型 280px 固定系示意值；列距 24 同理。登记为合法真机差异，勿「对齐」。 */
 .leadero-root .profile-loaded-content {
   display: grid;
   grid-template-columns: 1fr minmax(300px, 360px) 1fr;

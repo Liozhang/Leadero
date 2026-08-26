@@ -307,7 +307,7 @@
 .leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--text-primary); }
 .leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
 .leadero-root .research-flow-title { font: var(--ui-font-heading); color: var(--text-primary); } /* v1.53 S4 收尾：15/600 方言 → heading 档（16/600，区块标题唯一档） */
-.leadero-root .research-flow-percent { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; color: var(--leadero-brand-text); } /* v1.53：补 tabular-nums（S11 数字制式）；15/700 无精确档暂保持，待重设计裁决 */
+.leadero-root .research-flow-percent { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--leadero-brand-text); } /* v1.53：tabular-nums（S11 数字制式）；v1.70 用户裁决 2026-08-26「收敛现有档」：15/700 无立法档 → text-md+semibold（15/600，与节标题同制），bold 档留给 heading/greetings */
 .leadero-root .research-flow-body {
   padding: var(--space-4);
   /* safe center：阶段少时居中、阶段多溢出时从左起始可滚动（避免 center 导致左侧被裁）。

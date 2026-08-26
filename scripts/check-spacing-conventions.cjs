@@ -81,13 +81,15 @@ const CONTRACT = [
     "padding: var(--space-4) var(--page-content-padding) 0",
   ],
 
-  // ── pane 滚动内容配方：space-4 顶 + page-content-padding 水平
+  // ── pane 滚动内容配方：v1.71 布局批（2026-08-26 用户裁决「立法上下 32 照原型 .page」）
+  // 顶 16 → 上下 32；水平维持 page-content-padding。节距由 hub-sections 节内 py-24 制
+  // 承担（原容器 gap 契约退役——gap 与节内 py 叠加会翻倍）。
   // v1.52b：hub-search-slot 契约退役——唯一消费点恒挂 is-self-scroll（视图自带滚动骨架），pane-scroll 由视图自身承担；slot 基座仅 flex 骨架。
   // Following 单页滚动体（2026-08-17 三 tab 合并，三节共用一个滚动容器）
   [
     "leadero-hub.css",
     ".leadero-root .hub-following-body",
-    "padding: var(--space-4) var(--page-content-padding)",
+    "padding: var(--space-8) var(--page-content-padding)",
   ],
   [
     "leadero-hub.css",
@@ -97,7 +99,7 @@ const CONTRACT = [
   [
     "leadero-usage.css",
     ".leadero-root .usage-dashboard",
-    "padding: var(--space-4) var(--page-content-padding)",
+    "padding: var(--space-8) var(--page-content-padding)",
   ],
   [
     "leadero-hub.css",
@@ -113,12 +115,8 @@ const CONTRACT = [
     ".leadero-root .hub-settings-view",
     "gap: var(--space-8)",
   ],
-  // Following 合并页分节：页面分节 gap-8（三节：领域/追踪对象/事件流）
-  [
-    "leadero-hub.css",
-    ".leadero-root .hub-following-body",
-    "gap: var(--space-8)",
-  ],
+  //（v1.71 布局批：hub-following-body 的页面分节 gap-8 契约退役——节距改由
+  //  hub-sections 节内 py-24 制承担，原 gap 与 py 叠加会翻倍，见 spec §18.1。）
   //（v1.36 页头退役：PAGE 头→内容 gap-8 关系随 PageHeader 组件消亡；
   //  页面分节 gap-8 关系保留，见 spec §18.1。）
   // 统计合并页分节：容器 gap-6(24) + 分节包装 margin-2(8) = 32（§18 页面分节节奏；

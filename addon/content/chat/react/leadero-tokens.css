@@ -98,7 +98,7 @@
   --font-serif: var(--font-display);  /* alias：prose 内容区用 */
   --text-3xs: 10px;   /* micro badges — 9px unreadable at 150% zoom (UX-L25) */
   --text-2xs: 11px;   /* timestamps, micro labels */
-  --text-xs:  12px;   /* captions, metadata */
+  --text-xs:  11px;   /* captions, metadata —— 原型 meta 档 11px（v1.70 用户裁决 2026-08-26「元信息按原型」）；与 --text-2xs 同值合并（先例：sm/base=13），chip 家族独立保 12 见 filter chip 契约 */
   --text-sm:  13px;  /* compact UI, secondary text */
   --text-prose: 13.5px; /* 衬线正文档（v1.69 用户裁决 2026-08-26，原型 prose 档/.m-body/.result-abs/.note=13.5）：markdown 正文/消息体；原 15px Distill 折中退役 */
   --text-control: 14px; /* 控件档（v1.66 用户裁决 2026-08-25，原型 .btn/.input/.sel/.icon-btn=14px）：按钮默认档/Input/Textarea/Select·Combobox 触发器 */
@@ -606,7 +606,7 @@
      收窄在自身作用域显式声明，不复活本档）── */
 
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
-  --dash-nav-width: 208px;   /* 统一左栏宽（2026-08-19：与主侧栏 spacing*52=208 对齐，消除切页跳动） */
+  --dash-nav-width: 176px;   /* Hub 左栏宽（2026-08-26：用户裁决从 208 缩至 176） */
 
   /* ── Component layout helpers ── */
   --input-float-reserve: 92px;

@@ -35,17 +35,25 @@
   overflow: hidden;
 }
 
-/* ── .hub-sections：无盒分节框架 utility（§22.2 + §23.6，v1.45）──
+/* ── .hub-sections：无盒分节框架 utility（§22.2 + §23.6，v1.45 立 / v1.71 改制）──
  * 挂在 pane 滚动 body 上：分节不装盒，节间通栏 hairline（首节免）。
- * 首个消费者 = Following 页（试点手写规则回收）；行分割线由各列表的
- * .hub-section-rows 或页面行类用 --hub-row-divider 承担。 */
+ * v1.71 布局批（2026-08-26 用户裁决「推广 Home 制全页」）：制式改为原型
+ * .section { padding-block: 24px } + .section + .section 节间线——每节上下
+ * 24px、节间 1px 线（节间总空隙 49px）、首节贴顶（pt-0，与容器 py 组合）。
+ * 原 gap-32 制退役；HomePane SECTION_STYLE 常量同步退役改挂本 utility（单源）。
+ * 行分割线由各列表的 .hub-section-rows 或页面行类用 --hub-row-divider 承担。 */
 .leadero-root .hub-sections {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+}
+.leadero-root .hub-sections > * {
+  padding-block: var(--space-6);
 }
 .leadero-root .hub-sections > * + * {
   border-top: 1px solid var(--hub-hairline);
+}
+.leadero-root .hub-sections > :first-child {
+  padding-top: 0;
 }
 /* ≤1024px：细节面板并入主列（单列退化），与 §20.1 折叠条款一致 */
 @media (max-width: 1024px) {
