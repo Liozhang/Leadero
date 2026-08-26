@@ -28,14 +28,15 @@
 
 ## Key Features
 
-- **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels (L1-L5).
-- **Deep Research** -- A five-stage pipeline that surveys your library, deep-dives each dimension, writes a structured report with verified citations.
-- **Domain Discovery** -- Mines your library along seven base entity dimensions (people, organizations, venues, works, methods, funding, policy), proposing new dimensions as it explores.
-- **14 Specialist Agents** -- each with isolated long-term memory.
-- **160+ Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
+- **Academic Brain** -- Every paper you read, every passage you highlight feeds a knowledge map you can actually walk: concept graphs, method contrasts, contradiction points. Stop losing insights you've already read.
+- **Deep Research** -- Ask a research question, get a structured report with verified citations. Literature reviews in hours, not weeks.
+- **Domain Discovery** -- See what your library actually contains: which methods dominate, who leads them, where the gaps are.
+- **Deep Extraction** -- Section-level structure, tables, figures, even LaTeX formulas pulled cleanly out of your PDFs -- not plain-text dumps.
+- **Specialist Agents** -- A peer reviewer, devil's advocate, and writing coach on call -- switch mid-conversation, each with its own memory.
 - **Multi-Layer Verification** -- Outputs are checked for citation validity, claim-source consistency, and metadata accuracy. Chat runs three verification layers; Deep Research runs pipeline citation checks + metadata fabrication detection + cross-soul peer review.
-- **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
-- **Automation & RSS** -- Background auto-actions, cron jobs, hook system, RSS feed monitoring. Your library self-organizes over time.
+- **Field Watch** -- Subscribe to RSS feeds, schedule recurring domain scans, trace citation networks: Leadero keeps watch on your field and surfaces what changed.
+- **Search Everywhere, Work in One Place** -- One search across your library, the web, and academic sources (Semantic Scholar, OpenAlex, PubMed...); then read, annotate, translate, export, automate -- all inside Zotero.
+- **Your Models, Your Rules** -- Open source (MIT), no bundled service. Bring Anthropic, OpenAI, Gemini, DeepSeek or any OpenAI-compatible API -- or run fully offline with Ollama. Assign a different model to each task; define custom agents in plain Markdown + YAML.
 
 ---
 
@@ -61,17 +62,17 @@ Open the Leadero sidebar or chat panel. Ask a question, run Deep Research, trigg
 
 ### Academic Brain
 
-Every paper you add, annotation you write, or note you take feeds into a knowledge graph organized across five levels of abstraction -- from implementation details to meta-paradigms. Your library becomes a map of ideas, not a pile of PDFs. Concepts are searchable, explorable, and persist across sessions.
+Every paper you add, annotation you write, or note you take feeds into a knowledge graph organized from implementation details up to meta-paradigms. Your library becomes a map of ideas, not a pile of PDFs. Concepts are searchable, explorable, and persist across sessions.
 
 ### Deep Research
 
-Give Leadero a research question. It runs a five-stage pipeline: explore your library to identify key dimensions, deep-dive each one with evidence persistence, build a structured outline, write every section with citations, then verify every claim against source text. What took weeks now takes hours.
+Give Leadero a research question. It works through your library stage by stage -- explore to identify key dimensions, deep-dive each one with evidence persistence, build a structured outline, write every section with citations, then verify every claim against source text. What took weeks now takes hours.
 
 [How It Works](docs/deep-research.md)
 
 ### Domain Discovery
 
-A four-stage mining engine that analyzes your library along seven base entity dimensions plus AI-proposed custom ones -- people, organizations, venues, works, methods, funding, policy. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
+A mining engine that reads your library like a domain analyst -- tracking people, organizations, venues, works, methods, funding, and policy, and proposing new angles as it explores. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
 
 [How It Works](docs/domain-discovery.md)
 
@@ -101,9 +102,9 @@ A four-stage mining engine that analyzes your library along seven base entity di
 | **Output trust** | Three-layer verification (citation, claim, metadata) | No verification of AI-generated content |
 | **Security model** | Permission system, sandboxed execution, auto-approved read-only | No security model |
 | **Automation** | Auto-actions, cron jobs, hooks, RSS monitoring | Manual interaction only |
-| **Agent specialization** | 14 specialist agents with isolated memory | One generic assistant |
-| **Library intelligence** | Domain Discovery across 11 dimensions | Basic search or no library analysis |
-| **Skill coverage** | 180 built-in skills across the full research workflow | Limited tool set |
+| **Agent specialization** | Peer reviewer, devil's advocate, writing coach -- switchable mid-chat | One generic assistant |
+| **Library intelligence** | Domain Discovery maps your whole library | Basic search or no library analysis |
+| **Workflow coverage** | Read, annotate, translate, export, automate -- all inside Zotero | Limited tool set |
 
 ---
 
@@ -121,7 +122,7 @@ Leadero does not trust AI output by default. Verification runs by scenario:
 2. **Metadata Verifier** -- same fabrication detection as chat, runs on the review phase.
 3. **Cross-Soul Review** -- a separate `peer-reviewer` soul evaluates the whole report; its structured findings become revision guidance shown as warnings.
 
-If verification flags anything, the problematic content is marked and surfaced as a warning. You always know what is verified and what is not.
+If verification flags anything, the problematic content is marked and surfaced as a warning -- the verification panel in chat shows the check status of every citation, and token-usage reports keep costs transparent. You always know what is verified, what is not, and what it cost.
 
 [Full Verification Documentation](docs/verification.md) -- [Security Model](docs/security.md)
 

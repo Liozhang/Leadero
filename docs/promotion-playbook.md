@@ -40,7 +40,7 @@
 **仓库 description 是插件市场直接抓取展示的字段**，当前值 `An AI assistant for zotero7` 信息量不足，改为：
 
 ```
-Open-source AI research assistant for Zotero 9+: knowledge graph of your library, deep research with verified citations, 14 specialist agents, batch PDF translation.
+Open-source AI research assistant for Zotero 9+: knowledge graph of your library, deep research with verified citations, specialist agents on call, batch PDF translation.
 ```
 
 Topics 建议补：`zotero` `zotero-plugin` `ai-agent` `knowledge-graph` `deep-research` `translation` `academic-writing`。
@@ -54,14 +54,17 @@ An open-source AI research assistant that treats your whole Zotero library —
 not a single PDF — as the unit of work.
 
 Highlights:
-- Academic Brain: a navigable knowledge graph built from papers, annotations
-  and notes across five abstraction levels
-- Deep Research: five-stage pipeline over your own library, every citation
-  verified against source text
-- Domain Discovery: mines 11 entity dimensions (methods, datasets,
-  researchers, venues...) plus AI-discovered custom types
-- 14 specialist agents with isolated long-term memory; custom souls via
-  Markdown + YAML
+- Academic Brain: every paper, highlight and note feeds a searchable
+  knowledge map — your library becomes a map of ideas, not a pile of PDFs
+- Deep Research: ask a question, get a structured report where every
+  citation is verified against source text — reviews in hours, not weeks
+- Domain Discovery: see which methods dominate your field, who leads
+  them, and where the gaps are
+- Knowledge you can see: concept graphs, method comparisons and
+  contradiction points in the graph view
+- Field watch: RSS feeds and scheduled domain scans surface what changed
+- Specialist agents on call — peer reviewer, devil's advocate, writing
+  coach — each with isolated long-term memory; custom souls via Markdown + YAML
 - Three-layer verification (citation / claim-source / metadata) on by default
 - Works with Anthropic, OpenAI, Gemini, DeepSeek or any OpenAI-compatible
   API including local Ollama models
@@ -96,10 +99,12 @@ LeadeRo — open-source AI research assistant for Zotero 9+
 >
 > Where it differs from chat-with-a-PDF plugins: it treats your library as the unit of work.
 >
-> - **Academic Brain** — builds a navigable knowledge graph from your papers, annotations and notes across five abstraction levels; searchable and persistent across sessions.
-> - **Deep Research** — give it a research question and it runs a five-stage pipeline over your own library: dimension discovery → evidence dive → outline → section drafting with citations → verification against source text.
-> - **Domain Discovery** — mines your library across 11 entity dimensions (methods, datasets, theories, researchers, institutions, venues...), plus AI-discovered custom types. Can be scheduled to run periodically.
-> - **14 specialist agents ("Souls")** with isolated long-term memory — peer reviewer, devil's advocate, design advisor, translation bridge, etc. Custom souls are Markdown + YAML files.
+> - **Academic Brain** — every paper, annotation and note feeds a navigable knowledge graph; searchable and persistent across sessions, so insights you've already read stop getting lost.
+> - **Deep Research** — give it a research question and it works through your own library stage by stage: dimension discovery → evidence dive → outline → section drafting with citations → verification against source text.
+> - **Domain Discovery** — reads your library like a domain analyst: people, organizations, methods, datasets, venues..., and it proposes new angles as it explores. Can be scheduled to run periodically.
+> - **Knowledge, visualized** — the graph view shows concept networks, method contrasts and contradiction points; you *see* your field instead of just reading it.
+> - **Field watch** — RSS monitoring plus scheduled domain scans keep tracking your field and surface what changed.
+> - **Specialist agents ("Souls")** with isolated long-term memory — peer reviewer, devil's advocate, design advisor, translation bridge. Custom souls are Markdown + YAML files.
 > - **Verification by default** — every citation is checked to actually exist in your library, claims are traced back to source text, metadata fabrication is flagged. Deep Research adds a cross-soul peer review pass.
 > - **Multi-provider** — Anthropic, OpenAI, Gemini, DeepSeek, Moonshot, Qwen, or any OpenAI-compatible endpoint including local Ollama / LM Studio. Different models can be assigned to different tasks (chat / vision / translation / embedding).
 > - **Automation** — auto-actions, cron jobs, hooks, RSS monitoring.
@@ -114,7 +119,7 @@ LeadeRo — open-source AI research assistant for Zotero 9+
 ### 3.4 QQ 群「Zotero 中文插件」（913637964）
 
 > 大家好，分享一个我开发的开源 Zotero AI 插件 LeadeRo。
-> 和单篇问答型插件思路不同，它把整个文献库当工作对象：自动建五层学术脑知识图谱、基于自建库跑五阶段深度研究且逐条验证引文可回跳原文、七大维度挖域并自动扩展、14 个专职 Agent 各带独立长期记忆。
+> 和单篇问答型插件思路不同，它把整个文献库当工作对象：整个库自动织成可检索的知识图谱、综述每条引文都能点回 PDF 原文验证、库里的方法和学者版图直接挖出来给你看，还能用 RSS 和定时扫描替你盯住领域动向；同行评审、写作教练这样的专职 Agent 随叫随到，各有独立记忆。
 > 支持 Claude / GPT / Gemini / DeepSeek 或本地 Ollama，中英繁三语界面，MIT 开源。
 > 📦 https://github.com/Liozhang/Leadero （Releases 下载 xpi 拖进 Zotero 即装）
 > 欢迎试用拍砖，bug 群里说或提 issue 都行🙏
@@ -139,7 +144,7 @@ LeadeRo — open-source AI research assistant for Zotero 9+
 >
 > 后来试了个开源插件（LeadeRo），思路不太一样：
 > 它不是等你去问某一篇 PDF，而是先把整个库自动建成一张知识图谱📖
-> 方法、数据集、学者、机构……七大维度全部串起来，还能随探索自动扩展新维度，跨五年跨几十个文件夹地关联。
+> 方法、学者、机构、数据集……全都自动串起来，还能随探索发现新角度，跨五年跨几十个文件夹地关联。
 >
 > 真实体验两个瞬间：
 > 🔹 搜"样本量计算"，直接跳出我三年前划过的一道批注，还带着原文定位

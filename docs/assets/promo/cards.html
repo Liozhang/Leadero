@@ -1,4 +1,51 @@
 <!DOCTYPE html>
+<!--
+  ══════════════════════════════════════════════════════════════════
+  LeadeRo 宣发配图源（用法与重渲管线说明）
+  消费方：docs/promotion-playbook.md §4；产物在当前目录 docs/assets/promo/
+
+  五张卡（?card= 参数 → 输出文件 / 精确尺寸 / 渲染窗口尺寸）：
+    ?card=hero    → hero-banner.png   1280×640   窗口 1280,900
+    ?card=cover1  → xhs-cover-1.png   1242×1656  窗口 1242,1956
+    ?card=cover2  → xhs-cover-2.png   1242×1656  窗口 1242,1956
+    ?card=cover3  → xhs-cover-3.png   1242×1656  窗口 1242,1956
+    ?card=qqcard  → qq-group-card.png 1200×500   窗口 1200,800
+
+  重渲三步（改完文案后）：
+
+  ① 起本地服务（无头浏览器不能开 file:）
+     cd docs/assets/promo && npx --yes http-server -p 8334 -s
+
+  ② 无头 Edge 渲染原始图（三条硬规矩，违反任一条都会静默丢内容）：
+     - 只认旧旗标 --headless（--headless=new 不出图）
+     - 窗口高度必须比卡片高 ≥300px——--window-size 的视口底部会被
+       吃掉约 60px，精确高度窗口会把卡片底部（meta 行/chips）裁掉
+     - 写盘是异步的：命令返回后 sleep 5 再看文件时间戳，别急着判失败
+     ED="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+     "$ED" --headless --disable-gpu --hide-scrollbars --no-first-run \
+       --force-device-scale-factor=1 --user-data-dir="$TEMP/edge-promo-1" \
+       --window-size=1280,900 --virtual-time-budget=6000 \
+       --screenshot="tmp/hero-raw.png" \
+       "http://127.0.0.1:8334/cards.html?card=hero"
+     （每次渲染换独立的 --user-data-dir，连发同目录会撞锁）
+
+  ③ pngjs 裁剪到精确尺寸（先在 tmp/ 里 npm install pngjs）：
+     node -e "
+       const fs=require('fs');const {PNG}=require('pngjs');
+       const raw=PNG.sync.read(fs.readFileSync('tmp/hero-raw.png'));
+       const out=new PNG({width:1280,height:640});
+       PNG.bitblt(raw,out,0,0,1280,640,0,0);
+       fs.writeFileSync('docs/assets/promo/hero-banner.png',PNG.sync.write(out));
+     "
+     （在仓库根目录执行；宽高按上表换。XHS 三张 1656 高同理。）
+
+  验收（像素法，比人眼可靠）：数目标文字带的深色像素（RGB 和 <450），
+  和改动前的读数对比骤降即说明文字丢了；再查「最后内容行」位置是否
+  符合卡片底部留白预期。最后可交 Vision-agent 人读复核。
+
+  渲染完杀服务：netstat 查端口 PID → taskkill //PID <pid> //F
+  ══════════════════════════════════════════════════════════════════
+-->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -35,7 +82,7 @@
 
   /* ── Hero 1280×640 ── */
   #hero { width: 1280px; height: 640px; display: flex; flex-direction: column; }
-  #hero .body { flex: 1; display: flex; }
+  #hero .body { flex: 1; display: flex; padding-bottom: 60px; }
   #hero .left { flex: 1; padding: 48px 48px 36px 64px; display: flex; flex-direction: column; }
   #hero h1 {
     margin-top: 28px;
@@ -126,7 +173,7 @@
       <div class="chips">
         <span class="chip"><i>◆</i>Knowledge Graph</span>
         <span class="chip"><i>◆</i>Verified Deep Research</span>
-        <span class="chip"><i>◆</i>14 Specialist Agents</span>
+        <span class="chip"><i>◆</i>Experts on Call</span>
         <span class="chip"><i>◆</i>Batch Translation</span>
       </div>
     </div>
