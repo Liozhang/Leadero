@@ -69,7 +69,8 @@ function SaveMark(): React.ReactElement {
 }
 
 /**
- * AgentDetailPage — Agent 详情/编辑页（Phase 2)。
+ * AgentDetailPage — Agent 编辑弹窗内的表单体（Phase 2 起为 Dialog 内容；
+ * v1.72 单列化：字段纵排一列到底，即改即存不变）。
  */
 interface AgentDetailPageProps {
   agent: AgentRow;
@@ -114,91 +115,93 @@ function AgentDetailPage({
 
   return (
     <div className="hub-settings-agent-detail">
-      <div className="hub-settings-form">
-          <label className="hub-settings-form-row">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-display-name-label")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.name}
-              spellCheck={false}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, name: e.target.value }))
-              }
-              onBlur={(e) => commitField("name", e.target.value)}
-            />
-            {savedField === "name" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-row">
-            <span className="hub-settings-form-label">
-              {getString("hub-settings-agent-description")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.description ?? ""}
-              spellCheck={false}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, description: e.target.value }))
-              }
-              onBlur={(e) => commitField("description", e.target.value)}
-            />
-            {savedField === "description" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-row">
-            <span className="hub-settings-form-label">
-              {getString("hub-settings-section-soul")}
-            </span>
-            <Select
-              className="hub-settings-form-select"
-              options={soulOptions}
-              value={draft.soulId}
-              ariaLabel={getString("hub-settings-section-soul")}
-              onChange={(v) => commitField("soulId", v)}
-            />
-          </label>
-          <label className="hub-settings-form-row hub-settings-form-toggle">
-            <span>{getString("hub-settings-agent-default")}</span>
-            <Toggle
-              checked={!!draft.default}
-              ariaLabel={getString("hub-settings-agent-default")}
-              onChange={(v) => commitField("default", v)}
-            />
-          </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("hub-settings-agent-tools")}
-            </span>
-            <Textarea
-              className="hub-settings-form-textarea"
-              rows={3}
-              value={(draft.tools ?? []).join(", ")}
-              onChange={(e) =>
-                setDraft((d) => ({
-                  ...d,
-                  tools: e.target.value
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                }))
-              }
-              onBlur={(e) =>
-                commitField(
-                  "tools",
-                  e.target.value
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                )
-              }
-            />
-            {savedField === "tools" && <SaveMark />}
-          </label>
-        </div>
-      </div>
-    );
+      {/* v1.72 用户裁决（2026-08-26）：弹窗内表单改字段纵排单列（原型「设置表单一列」法）。
+          原 hub-settings-form auto-fit 墙在 440px 弹窗里排两列，220px 标签行被挤碎；墙随之退役。 */}
+      <label className="hub-settings-form-field">
+        <span className="hub-settings-form-label">
+          {getString("pref-model-display-name-label")}
+          {savedField === "name" && <SaveMark />}
+        </span>
+        <Input
+          className="hub-settings-form-input"
+          type="text"
+          value={draft.name}
+          spellCheck={false}
+          onChange={(e) =>
+            setDraft((d) => ({ ...d, name: e.target.value }))
+          }
+          onBlur={(e) => commitField("name", e.target.value)}
+        />
+      </label>
+      <label className="hub-settings-form-field">
+        <span className="hub-settings-form-label">
+          {getString("hub-settings-agent-description")}
+          {savedField === "description" && <SaveMark />}
+        </span>
+        <Input
+          className="hub-settings-form-input"
+          type="text"
+          value={draft.description ?? ""}
+          spellCheck={false}
+          onChange={(e) =>
+            setDraft((d) => ({ ...d, description: e.target.value }))
+          }
+          onBlur={(e) => commitField("description", e.target.value)}
+        />
+      </label>
+      <label className="hub-settings-form-field">
+        <span className="hub-settings-form-label">
+          {getString("hub-settings-section-soul")}
+        </span>
+        <Select
+          className="hub-settings-form-select"
+          options={soulOptions}
+          value={draft.soulId}
+          ariaLabel={getString("hub-settings-section-soul")}
+          onChange={(v) => commitField("soulId", v)}
+        />
+      </label>
+      <label className="hub-settings-form-field hub-settings-form-toggle">
+        <span className="hub-settings-form-label">
+          {getString("hub-settings-agent-default")}
+        </span>
+        <Toggle
+          checked={!!draft.default}
+          ariaLabel={getString("hub-settings-agent-default")}
+          onChange={(v) => commitField("default", v)}
+        />
+      </label>
+      <label className="hub-settings-form-field">
+        <span className="hub-settings-form-label">
+          {getString("hub-settings-agent-tools")}
+          {savedField === "tools" && <SaveMark />}
+        </span>
+        <Textarea
+          className="hub-settings-form-textarea"
+          rows={3}
+          value={(draft.tools ?? []).join(", ")}
+          onChange={(e) =>
+            setDraft((d) => ({
+              ...d,
+              tools: e.target.value
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean),
+            }))
+          }
+          onBlur={(e) =>
+            commitField(
+              "tools",
+              e.target.value
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean),
+            )
+          }
+        />
+      </label>
+    </div>
+  );
 }
 
 export function AgentSection(): React.ReactElement {

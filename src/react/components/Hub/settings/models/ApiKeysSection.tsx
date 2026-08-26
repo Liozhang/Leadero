@@ -2,7 +2,7 @@
  * ApiKeysSection — Hub 设置页的 API Keys 分类（重新设计版)。
  *
  * 改进（vs 旧版)：
- *  - 顶部用 sticky header 显示分类标题 + 总配置计数 Badge
+ *  - 顶部用分类标题行 + 总配置计数 Badge（无吸顶；v1.72 勘误：原文 sticky 系过期描述）
  *  - 每个分组卡片：标题 + 配置计数 Badge（已配置用 brand tone，未配置用 neutral)
  *  - 字段使用新的 ApiKeyInput（mask / show-hide / 复制 / 行内保存反馈)
  *  - 加载态用 EmptyState busy（取代纯文字 div)

@@ -9,8 +9,11 @@
  * 与 group disabled 由 context 自动下发（context 从
  * @base-ui/react/toggle-group/ToggleGroupContext 子路径导出）。
  *
- * filter variant：用于 GraphFilterDialog 等筛选场景，紧凑圆角 + 边框容器，
- * 选中态 brand 填充。CSS 规则在 leadero-hub.css [data-variant="filter"]。
+ * default 变体 = 原型 .seg 分段控件（v1.70 2026-08-26 用户裁决）：无边框 5% 黑轨道
+ * （--hub-bg-hover）+ 白片选中。当前零业务消费者（筛选场景全走 filter），
+ * 作为 seg 语义位保留并供画廊陈列。
+ * filter variant：用于 GraphFilterDialog 等筛选场景，去盒描边 chip + 选中黑底白字
+ * （§5.4 唯一法定筛选形态）。CSS 规则在 leadero-hub.css [data-variant="filter"]。
  *
  * @module react/components/ui/toggle-group
  */
@@ -35,7 +38,10 @@ const ToggleGroup = React.forwardRef<
       data-slot="toggle-group"
       {...variantAttrs}
       className={cn(
-        "group inline-flex h-9 items-center justify-center rounded-md border bg-muted p-1 text-muted-foreground",
+        /* default 变体 = 原型 .seg（v1.70 用户裁决 2026-08-26「照原型：无边框+5% 黑轨道」）：
+           无边框无灰底，轨道 = --hub-bg-hover(5% 黑灯罩，原型 --hover 唯一通道语义)，
+           padding 3px + gap 2px + 控件族圆角；高度由 item 撑（原型无固定容器高）。 */
+        "group inline-flex items-center justify-center gap-[2px] rounded-[var(--radius-btn)] bg-[var(--hub-bg-hover)] p-[3px]",
         className,
       )}
       {...props}
@@ -79,11 +85,16 @@ const ToggleGroupItem = React.forwardRef<
         data-slot="toggle-group-item"
         disabled={disabled}
         className={cn(
-          "inline-flex items-center justify-center gap-[var(--space-1-5)] whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-1 text-sm font-medium transition-all",
+          /* 原型 .seg-item（v1.70）：14px 控件档 / 边框透明占位（选中显 --border-strong，
+             原型 line-strong 语义）/ 内距 5px 12px / 圆角 4px 档；
+             选中 = 白片 + ink + 500 字重（未选中 400，原型 .on 才加 weight）。 */
+          "inline-flex items-center justify-center gap-[var(--space-1-5)] whitespace-nowrap rounded-[var(--radius-sm)] border border-transparent bg-none px-3 py-[5px] text-[length:var(--text-control)] text-muted-foreground transition-all",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "disabled:pointer-events-none disabled:opacity-50",
-          "data-pressed:bg-background data-pressed:text-foreground hover:data-pressed:bg-background",
-          isSelected ? "bg-background text-foreground" : "hover:bg-muted hover:text-foreground",
+          "data-pressed:border-[var(--border-strong)] data-pressed:bg-background data-pressed:font-medium data-pressed:text-foreground",
+          isSelected
+            ? "border-[var(--border-strong)] bg-background font-medium text-foreground"
+            : "",
           className,
         )}
         {...props}

@@ -2,7 +2,7 @@
  * AiModelsSection — Hub 设置页的 AI Models 分类（重新设计版)。
  *
  * 改进（vs 旧版)：
- *  - 顶部用 sticky header 显示分类标题
+ *  - 顶部用分类标题行标注分区（无吸顶；v1.72 勘误：原文 sticky 系过期描述）
  *  - Global Parameters 用独立卡片
  *  - Provider 用堆叠卡片（每张卡片含 Provider 信息 + apiKey 编辑 + 该 provider 的 models 列表)
  *  - Model 列表行：点击整行进入详情页（vs 旧版的行内 5 input 挤一行)

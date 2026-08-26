@@ -69,12 +69,12 @@ function SearchableSelect({
         <div className="relative">
           <ComboboxPrimitive.Input
             data-slot="combobox-input"
-            /* v1.63 C3：显式 data-size=default 让类串 data-[size=default]:h-8
-               生效（32px 控件阶梯；不传时基线 h-9=36 脱阶梯、与同行 Select/
-               Input 差 4px——同 select.tsx:72 制式）。 */
+            /* v1.70 用户裁决（2026-08-26）照原型 .sel=28 单档：触发器高度统一
+               h-7=28（原 32/28 双档分界退役，同 select.tsx 制式）；data-size
+               属性保留作 CSS 钩子不再影响高度。 */
             data-size="default"
             className={cn(
-              "flex h-9 items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-[length:var(--text-control)] whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 data-[size=sm]:h-7 data-[size=default]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+              "flex h-7 items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-[length:var(--text-control)] whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
               /* v1.63 C4：右内距按尾部占用动态预留——箭头常驻 24px；
                  有值时 × 让位到箭头左侧再加 28px，防长值文本压到 ×。 */
               value != null ? "pr-[52px]" : "pr-8",

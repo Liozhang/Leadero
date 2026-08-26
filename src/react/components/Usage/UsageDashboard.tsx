@@ -136,7 +136,9 @@ export function UsageDashboard({
 
   return (
     <div
-      className="usage-dashboard"
+      /* v1.71 布局批：挂 hub-sections（原型 .section 节奏制，用户裁决推广 Home 制全页）；
+          TabBar 为首子级自动贴顶（pt-0），日历/RangeBar/双列区等各成一节。 */
+      className="usage-dashboard hub-sections"
       style={{ "--usage-heatmap-color": colorObj.color } as React.CSSProperties}
     >
       {/* 顶层 tab：统计（token + 阅读合并页，hub-redesign 基线形态）| 用户模型 */}

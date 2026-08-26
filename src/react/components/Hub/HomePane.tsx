@@ -109,12 +109,9 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
   },
 ];
 
-/* §23.6 两级线制·深档：节间以规则线代盒（原型 .section + .section 制式）。
- * 原型对齐批（2026-08-25）：节奏照原型 .section { padding-block: s6 }——
- * 每节上下 24px + 节间 1px 线（节间总空隙 49px）；首节无线（pt 保留，
- * 与容器 pt-8 组成 56px 顶部，同原型 .page padding s8）。 */
-const SECTION_STYLE =
-  "border-t border-[var(--hub-hairline)] py-[var(--space-6)] first:border-t-0 first:pt-0";
+/* v1.71 布局批（2026-08-26）：SECTION_STYLE 常量退役——节奏单源 = hub-sections
+ * utility（leadero-layout.css，原型 .section{padding-block:24}+节间线制式），
+ * body 挂类、节自动继承；本文件不再持有布局常量。 */
 
 export interface HomePaneProps {
   isActive?: boolean;
@@ -443,7 +440,7 @@ export function HomePane({
     (!readinessLoading && (readiness?.some((r) => !r.ready) ?? false));
 
   return (
-    <div className="hub-home-body flex-1 min-w-0 py-[var(--space-8)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col">
+    <div className="hub-home-body hub-sections flex-1 min-w-0 py-[var(--space-8)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col">
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (
         <section className="flex-1 flex flex-col items-center justify-center">
@@ -454,7 +451,7 @@ export function HomePane({
           />
         </section>
       ) : (
-        <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+        <section className={`flex flex-col gap-[var(--space-4)]`}>
           <SectionHeader
             title={getString("hub-home-stats-title")}
             desc={getString("hub-home-stats-desc")}
@@ -518,10 +515,10 @@ export function HomePane({
           避免节间线落在零高度空容器上） */}
       {(showFocus || showReadiness) && (
         <div
-          className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-10)] items-start ${SECTION_STYLE}`}
+          className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-10)] items-start`}
         >
           {showFocus && (
-            <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+            <section className={`flex flex-col gap-[var(--space-4)]`}>
               <SectionHeader
                 title={getString("hub-home-focus-title")}
                 count={focusItems.length}
@@ -579,19 +576,19 @@ export function HomePane({
       )}
 
       {/* 最近动态：research 会话 + 关注事件合并 */}
-      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+      <section className={`flex flex-col gap-[var(--space-4)]`}>
         <SectionHeader title={getString("hub-home-activity")} />
         <HomeActivity isActive={isActive} />
       </section>
 
       {/* Research contexts (X3) — lightweight task bundles */}
-      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+      <section className={`flex flex-col gap-[var(--space-4)]`}>
         <TaskContextPanel />
       </section>
 
       {/* 讨论室入口 — 独立入口卡（融合 Stage 1 T1.4，2026-08-21 裁决：
           Home 的对话 primary 入口；描述文案复用折叠侧栏 tooltip 键） */}
-      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+      <section className={`flex flex-col gap-[var(--space-4)]`}>
         <SectionHeader title={getString("hub-home-discussion-title")} />
         <div>
           <Button
@@ -620,7 +617,7 @@ export function HomePane({
       </section>
 
       {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}
-      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+      <section className={`flex flex-col gap-[var(--space-4)]`}>
         <SectionHeader title={getString("hub-home-assistants")} />
         <div className="flex gap-[var(--space-2)] flex-wrap">
           {ASSISTANT_ACTIONS.map((aa) => {

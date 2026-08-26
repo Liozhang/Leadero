@@ -172,7 +172,9 @@ export function HubGalleryPane(): React.ReactElement {
 
   return (
     <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-[var(--page-content-padding)] py-[var(--space-8)]">
+      {/* v1.71 布局批（2026-08-26 用户裁决「推广 Home 制全页」）：挂 hub-sections
+          utility（原型 .section 节奏制），各 section 退役 mt-32 手写间距。 */}
+      <div className="hub-sections flex-1 min-h-0 overflow-y-auto px-[var(--page-content-padding)] py-[var(--space-8)]">
         <SectionHeader
           level="display"
           title="Component Gallery"
@@ -185,7 +187,7 @@ export function HubGalleryPane(): React.ReactElement {
           message="Style showcase — controls on this page are intentionally inert and not wired to real data."
         />
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Triggers" />
           <Field label="Button · variants">
             <Button variant="default">Primary</Button>
@@ -247,7 +249,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Inputs" />
           <Field label="Input · Textarea">
             <Input
@@ -316,7 +318,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Selection" />
           <Field label="ToggleGroup · filter (single)">
             <ToggleGroup
@@ -434,7 +436,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Feedback" />
           <Field label="Banner · tones">
             <div className="flex flex-col gap-[var(--space-2)] w-full max-w-[420px]">
@@ -491,7 +493,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Overlays (shadow lives only here)" />
           <Field label="Dialog anatomy">
             <Button variant="default" size="sm" onClick={() => setDialogOpen(true)}>
@@ -508,7 +510,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Display" />
           <div className="grid grid-cols-3 gap-[var(--space-6)] mt-[var(--space-2)]">
             <StatCard
@@ -579,7 +581,7 @@ export function HubGalleryPane(): React.ReactElement {
           </div>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Data Display · business forms" />
           <Field label="Usage table">
             <UsageTableDemo />
@@ -635,7 +637,7 @@ export function HubGalleryPane(): React.ReactElement {
         {/* 2026-08-26 回写：原型 kit 第十节「内容渲染批」（diff/codebox/dgm/
             pdfx/imggrid/atch/dropzone/globe）的真机终审锚点。挂真实组件，
             与 kit 逐一对照（MermaidBlock 因运行时按需注入不在画廊陈列）。 */}
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Content Rendering · Tool Output · Rich Blocks" />
           <Field label="Diff · replace / update">
             <div className="flex flex-col gap-[var(--space-2)]">
@@ -669,7 +671,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Structure · Navigation · Discussion" />
           <Field label="Tab underline · icons · trailing count">
             <TabsIconsDemo />
@@ -688,7 +690,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)]">
+        <section>
           <SectionHeader title="Sidebar · Nav components" />
           <Field label="Nav variants (outline / active indicator)">
             <NavOutlineDemo />
@@ -701,7 +703,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)] mb-[var(--space-2)]">
+        <section className="mb-[var(--space-2)]">
           <SectionHeader title="Settings Form Family · PrefFields anatomy" />
           <div className="mt-[var(--space-2)] flex flex-col gap-[var(--space-3)]">
             <ToggleRowDemo />
@@ -724,7 +726,7 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        <section className="mt-[var(--space-8)] mb-[var(--space-8)]">
+        <section className="mb-[var(--space-8)]">
           <SectionHeader title="Single-source idioms" />
           <Field label="hub-status · data-tone">
             <span className="hub-status" data-tone="ok">

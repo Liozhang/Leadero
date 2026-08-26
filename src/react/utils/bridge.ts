@@ -4,6 +4,13 @@
  * In iframe mode: uses PostMessageBridge (postMessage to parent).
  * In legacy mode: uses BridgeTransport (CustomEvent on window).
  * Auto-detects mode based on available globals.
+ *
+ * 术语表（D5，2026-08-26 补）——两条通道语义不同，勿混用：
+ * - transport（RPC 请求/响应）：`bridgeRequest(method, payload)` 一次性调用，
+ *   有超时、有返回值；前端→后端的命令式动作（读配置、执行操作）走这里。
+ * - event bus（事件订阅）：`onBackendEvent(type, handler)` 长驻监听，无返回值；
+ *   后端→前端的推送（消息落库、状态变化、进度更新）走这里。
+ * 简记：要答案用 transport，等通知用 event bus。
  */
 
 import type { PostMessageBridge } from "../../bridge/PostMessageBridge";

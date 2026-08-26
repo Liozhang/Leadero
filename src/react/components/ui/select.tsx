@@ -9,8 +9,8 @@
  *
  * leadero 偏离（登记 spec §17）：
  *   - 保留受控 options/value/onChange(string) API（消费点冻结）
- *   - 默认 size="default"（h-8，与 Input 等高）；size="sm"（h-7）仅用于
- *     紧凑非表单场景（消费端按需 opt-in）
+ *   - 触发器高度 h-7=28 单档（v1.70 用户裁决 2026-08-26 照原型 .sel=28；
+ *     原 32/28 双档分界退役；size prop 保留但不再影响高度）
  *
  * @module react/components/ui/select
  */
@@ -41,7 +41,8 @@ export interface SelectProps {
   disabled?: boolean;
   /** 占位符（未选中时显示）。 */
   placeholder?: string;
-  /** 触发器尺寸（v1.39 密度批）：sm=h-7（默认，紧凑 28），default=h-8 与 Input 等高（32 阶梯）。 */
+  /** 触发器尺寸：v1.70 用户裁决（2026-08-26）照原型 .sel=28 单档——size prop 保留
+   *  API 兼容但不再改变高度（原型 .input=32 与 .sel=28 本不齐，接受该形态）。 */
   size?: "sm" | "default";
 }
 
@@ -71,7 +72,7 @@ function Select({
         data-slot="select-trigger"
         data-size={size}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-[length:var(--text-control)] whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[size=sm]:h-7 data-[size=default]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+          "flex h-7 w-full items-center justify-between gap-2 rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-[length:var(--text-control)] whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
           className,
         )}
         aria-label={ariaLabel}
