@@ -459,7 +459,7 @@ shadcn Input/Textarea 不会被重置击穿。消费点不得移除该保护。
 
 | 属性         | 值                                        |
 | ------------ | ----------------------------------------- |
-| 高度         | `h-8`（与 Input 一致）                    |
+| 高度         | `h-7`=28 单档（v1.70 用户裁决 2026-08-26 照原型 .sel=28；32/28 双档分界退役，size prop 保留不改变高度） |
 | 边框         | `border-input`                            |
 | 焦点         | `focus-visible:ring-ring/50`              |
 | 内容 padding | `p-1`（官方 v4 类串直写，cn-\* 层已退役） |
@@ -470,7 +470,7 @@ shadcn Input/Textarea 不会被重置击穿。消费点不得移除该保护。
 
 | 属性   | 值                                                                                                                      |
 | ------ | ----------------------------------------------------------------------------------------------------------------------- |
-| 触发器 | `flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm` |
+| 触发器 | `flex h-7 w-full items-center justify-between rounded-[var(--radius-btn)] border border-input bg-transparent px-3 py-2 text-[length:var(--text-control)]`（v1.70 同 Select 28 单档） |
 | 内容   | `max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md`    |
 
 ---
@@ -1539,7 +1539,7 @@ assistant 语义发言；用户 = 插话者）：
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
 | tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；v1.36 页头退役后全站统一（`.hub-search-seg` 恢复标准配方） |
-| pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；2026-08-25 补位：滚动面同归基座 `overflow-y:auto`+`scrollbar-width:thin`——v1.52b 只迁了 padding 漏了滚动，hub-stats-pane 为 overflow:hidden，底部内容曾不可达；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架） |
+| pane 滚动内容 | `padding: var(--space-8) var(--page-content-padding)` | 全 Hub 唯一配方（**v1.71 布局批 2026-08-26：顶 16 → 上下 32 照原型 .page 立法**；v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；2026-08-25 补位：滚动面同归基座 `overflow-y:auto`+`scrollbar-width:thin`——v1.52b 只迁了 padding 漏了滚动，hub-stats-pane 为 overflow:hidden，底部内容曾不可达；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架；**Settings/Brain 的 `hub-settings-content`/`leadero-brain-content` 仍走旧配方顶 16（tab 行+内容态特化，v1.71 豁免登记）**） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
 | 统计合并页分节 | 容器 gap-6 + 分节包装 margin-top-2 = 32 | 与页面分节节奏同值（§18.3 特例登记；v1.52：选择器改裸 `.usage-section-gap` 包装类——原 `.usage-section-title.usage-section-gap` 复合形式永不匹配消费点） |
@@ -1850,6 +1850,15 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
      + 行级 border-b: 1px var(--border-subtle) 分隔（末行免）
 —— 不装箱：无背景填充、无边框盒、无圆角壳、无阴影。
 ```
+
+**v1.71 节奏立法（2026-08-26 用户裁决「推广 Home 制全页」+「立法上下 32 照原型 .page」）**：节节奏单源 = `.hub-sections` utility（leadero-layout.css）——每节 `padding-block: var(--space-6)`（24px，原型 `.section{padding-block:s6}`）+ 节间 1px hairline + 首节 pt-0 贴顶；容器级 gap 废止（与节内 py 叠加会翻倍）。页面垂直边距立法：滚动流页容器 `padding-block: var(--space-8)`（32px，原型 `.page`）+ 水平 `--page-content-padding`（40px）。已挂页：Home/Following/Stats/Gallery；**特化豁免登记**：Search 等全高工具条页（用户裁决保留吸顶形态，py 自治）、Settings（原型基准=卡片制非节线制）、Graph/Research/Workspace/Discussion（画布/双栏形态）、Brain（原型无独立页基准）。HomePane `SECTION_STYLE` 常量同批退役（单源归 utility）。
+
+**v1.72 表单容器与网格清账（2026-08-26 布局审计批；原型容器五原则对账终态）**：原型原则——固定列数网格（列数是设计的一部分，auto-fill 仅限条目无界的陈列墙）/整页单滚动/容器无装饰/衬线长文限行宽/设置表单单列。落地与裁决：
+
+1. **表单容器单列法**：`.hub-settings-form` auto-fit 字段墙退役（唯一消费点 AgentSection 弹窗表单迁纵排单列；墙在 440px 弹窗排两列曾挤碎 220px 标签行）。两制立法：页内表单 = `hub-settings-form-row`（220px 标签列单列堆叠，v1.61 法）；弹窗表单 = `hub-settings-form-field` 纵排单列（label 在上、控件在下；ModelDialog 字段同本形，其 2 列容器 `hub-model-dialog-form` 属弹窗紧凑制合法存续）。Agent 编辑弹窗保留即改即存（commitField 行内保存 + SaveMark）。
+2. **销案登记（结构等价/非出入，勿再立案）**：设置导航常驻——真机为导航列固定+内容列独立滚动，等价原型 `.set-rail` sticky；对话框头/脚常驻——头脚在滚动区外，等价原型 `.dlg` 结构；讨论室右栏 264px 为原型内嵌演示卡尺度（非页面法值，真机 320px 合法）；Graph 左轨 180 vs 172 原型自身不一致（已裁统一 176）；备份组 auto-fit 140 墙 = 真机独有功能、内容墙原则合法。
+3. **死代码/过期注释清退**：`.usage-stats-grid` 顶层 auto-fit 死规则（两消费点全在 duo 半列，固定 repeat(2) 覆写恒生效）——基座改固定 `repeat(2,minmax(0,1fr))`，duo 覆写退役；AiModelsSection/ApiKeysSection 头注 "sticky header" 系过期描述，勘误（代码无 sticky）。
+4. **用户裁决登记**：文献搜索结果摘要**维持铺满**（原型 68ch 行宽否决——信息密度优先）；Profile 三栏中列 `minmax(300px,360px)` 弹性登记为**真机需要**（八维雷达图+维度标签；原型 280 固定系示意值），列距 24 同理，勿「对齐」。
 
 **节标签两制式（v1.43b，2026-08-22 用户否决首版试点后立法）**：
 
