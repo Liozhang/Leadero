@@ -31,7 +31,7 @@ import {
 } from "../../utils/bridge";
 import { messagesAtom } from "../../atoms/chat";
 import Button from "@/components/ui/button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../../utils/logger";
 
 

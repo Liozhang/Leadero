@@ -12,7 +12,7 @@ import { getString } from '../../utils/locale';
 import { useDragDrop, type DragType } from '../../hooks/useDragDrop';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { QuoteData } from '../../types/quote';
-import { useToast } from '@/components/ui/Toast';
+import { useToast } from '@/components/ui/toast';
 import { safeDebug } from "../../../utils/logger";
 
 const MAX_IMAGES = 4;

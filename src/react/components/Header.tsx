@@ -21,7 +21,7 @@ import Button from "@/components/ui/button";
 import { exportToMarkdown, downloadMarkdown } from "../utils/exportChat";
 import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../utils/logger";
 
 interface HeaderProps {

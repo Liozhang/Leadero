@@ -23,7 +23,7 @@ import { copyText } from "../../utils/clipboard";
 import { isTerminalStatus } from "../../../core/agent/TaskState";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Button from "@/components/ui/button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../../utils/logger";
 
 export interface TaskCardProps {

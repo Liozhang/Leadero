@@ -9,7 +9,7 @@ import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import { copyText } from "../../utils/clipboard";
 import Button from "@/components/ui/button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 
 interface CodeBlockProps {
   children: string;

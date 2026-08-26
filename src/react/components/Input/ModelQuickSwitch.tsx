@@ -16,7 +16,7 @@ import { BrainIcon, ChevronDownIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../../utils/logger";
 
 interface ModelEntry {

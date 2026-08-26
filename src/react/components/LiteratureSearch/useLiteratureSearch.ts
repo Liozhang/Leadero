@@ -16,7 +16,7 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { semanticRequest } from "../../utils/semanticBridge";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import {
   ArticleResult,
   ImportResult,

@@ -51,7 +51,7 @@ import { SessionSearch } from "./SessionSearch";
 import { useSessionActions } from "./useSessionActions";
 import { useBatchOperations } from "./useBatchOperations";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../../utils/logger";
 
 export interface SessionPaneProps {

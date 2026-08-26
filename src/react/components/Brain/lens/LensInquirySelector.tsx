@@ -4,7 +4,7 @@ import { PlusIconSvg } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
 import { toErrorMessage } from "../../../utils/error";
 import { brainRequest } from "../shared";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";

@@ -14,7 +14,7 @@ import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
 import { useBrainDomains } from "../../../atoms/brain";
 import { brainRequest } from "../shared";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 
 export const PAGE_SIZE = 12;
 

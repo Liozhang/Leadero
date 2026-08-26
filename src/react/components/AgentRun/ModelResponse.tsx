@@ -34,7 +34,7 @@ import { VerificationPanel } from "./VerificationPanel";
 import { getString } from "../../utils/locale";
 import { TokenUsageDisplay } from "./TokenUsageDisplay";
 import Button from "@/components/ui/button";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 
 
 /**

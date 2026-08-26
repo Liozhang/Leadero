@@ -15,7 +15,7 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import { UserIcon } from "../../utils/icons";
 import { usageRequest } from "./usageRequest";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
 

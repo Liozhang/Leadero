@@ -30,7 +30,7 @@ import { AttachmentPreview } from "./AttachmentPreview";
 import { QuoteChip } from "./QuoteChip";
 import { CollectionChip } from "./CollectionChip";
 import { DragDropOverlay } from "./DragDropOverlay";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { SlashMenu } from "./SlashMenu";
 import { ItemPicker } from "./ItemPicker";
 import { useSlashMenu } from "../../hooks/useSlashMenu";

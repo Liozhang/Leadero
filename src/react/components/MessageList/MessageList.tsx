@@ -47,7 +47,7 @@ import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import { countMatches } from "../../utils/highlight";
 import type { ApprovalDecision } from "../../atoms/agent";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import type { ArticleResult } from "../../atoms/agent";
 import { safeDebug } from "../../../utils/logger";
 
