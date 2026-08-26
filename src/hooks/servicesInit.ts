@@ -333,6 +333,12 @@ export async function servicesInit(): Promise<void> {
         import("../core/pdf/OpenDataLoaderPdfClient"),
         import("../core/tool/builtin/atomic/opendataloader-pdf-parser"),
       ]);
+      // Lazy import for RRF hybrid search comparison spec (test/rrf-hybrid-compare.spec.js):
+      // registry.executeTool exposes the real searchItems handler dispatch surface.
+      const toolExecMod = await import("../core/tool/builtin/registry");
+      const embeddingsMod = await import("../core/ai/EmbeddingsManager");
+      const embeddingStoreMod = await import("../core/search/EmbeddingStore");
+      const semanticSearchMod = await import("../core/search/SemanticSearch");
       // TODO(#25): migrate testAccess to a dev-only channel (__env__ gate).
       // Currently exposed untyped on the global Zotero.Leadero object — 8
       // integration specs depend on it. Full migration requires a test-only
@@ -390,6 +396,25 @@ export async function servicesInit(): Promise<void> {
           restoreSnapshot: auditToolsMod.restoreSnapshot,
         }),
         getEnrichJournalMetrics: () => litSearchBridgeMod.enrichJournalMetrics,
+        // RRF hybrid search comparison spec: direct handler dispatch
+        // (searchItems / searchLibrary / semanticSearchLibrary)
+        getToolExecutor: () => toolExecMod.executeTool,
+        getEmbeddingTestAccess: () => ({
+          embedQuery: (t: string) => embeddingsMod.default.embedQuery(t),
+          getModelInfo: () => embeddingsMod.default.getModelInfo(),
+          rebuildIndex: (
+            model: string,
+            embedFn: (text: string) => Promise<number[]>,
+            createSearchTextFn: (item: any) => string,
+          ) =>
+            embeddingStoreMod.default.rebuildIndex(
+              model,
+              embedFn,
+              createSearchTextFn,
+            ),
+          createItemSearchText: (item: any) =>
+            semanticSearchMod.default.createItemSearchText(item),
+        }),
       };
     })(),
   ];

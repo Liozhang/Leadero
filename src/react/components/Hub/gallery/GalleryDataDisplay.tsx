@@ -388,17 +388,21 @@ export function QuartileDemo(): React.ReactElement {
   );
 }
 
-/* ── 图谱图例：真实 Hub/graph/GraphLegend 挂 mock entries（线型样本）── */
+/* ── 图谱图例：真实 Hub/graph/GraphLegend 挂 mock entries（线型样本）──
+   GraphLegend 是画布 absolute 角落浮层，必须挂在定位容器内，否则会
+   脱离文档流钉到面板角落（2026-08-26 审计 A1）；虚线盒 = 示意画布。 */
 
 export function GraphLegendLineDemo(): React.ReactElement {
   return (
-    <GraphLegend
-      entries={[
-        { type: "cites", label: "Citation", color: "var(--chart-c1)", dashed: false, layer: "demo" },
-        { type: "co-occur", label: "Co-occurrence", color: "var(--chart-c3)", dashed: true, layer: "demo" },
-        { type: "weak", label: "Weak link", color: "var(--text-tertiary)", dashed: true, layer: "demo" },
-      ]}
-    />
+    <div className="relative h-[96px] w-[240px] rounded-[var(--radius)] border border-dashed border-[var(--hub-hairline)]">
+      <GraphLegend
+        entries={[
+          { type: "cites", label: "Citation", color: "var(--chart-c1)", dashed: false, layer: "demo" },
+          { type: "co-occur", label: "Co-occurrence", color: "var(--chart-c3)", dashed: true, layer: "demo" },
+          { type: "weak", label: "Weak link", color: "var(--text-tertiary)", dashed: true, layer: "demo" },
+        ]}
+      />
+    </div>
   );
 }
 

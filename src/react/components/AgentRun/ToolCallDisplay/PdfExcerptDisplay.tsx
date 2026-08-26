@@ -1,5 +1,9 @@
 /**
  * PdfExcerptDisplay — Renders PDF text extraction results.
+ *
+ * v1.73（2026-08-26 用户裁决「按原型」）：页文档形态——灰线模拟上下文行 +
+ * 高亮摘录（衬线）+ 底部注脚行（标题左 · 页数右），对照原型 kit .pdfx。
+ * 灰线为 aria-hidden 装饰（真实数据只有摘录本身，无上下文行文本）。
  */
 
 import React, { useState } from "react";
@@ -42,23 +46,32 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({
     expanded || !isTruncatable ? rawText : truncate(rawText, PREVIEW_LENGTH);
 
   return (
-    <div className="tool-result-pdf">
-      {title && <div className="tool-result-pdf-title">{title}</div>}
-      {pageCount > 0 && (
-        <div className="tool-result-pdf-meta">
-          {pageCount} {getString("tool-result-pages")}
+    <div className="tool-result-pdfx">
+      <div className="tool-result-pdfx-page">
+        <i aria-hidden="true" className="tool-result-pdfx-l" style={{ width: "80%" }} />
+        <i aria-hidden="true" className="tool-result-pdfx-l" style={{ width: "95%" }} />
+        <div className="tool-result-pdfx-hl">{display}</div>
+        <i aria-hidden="true" className="tool-result-pdfx-l" style={{ width: "88%" }} />
+        {isTruncatable && (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="pdf-excerpt-toggle self-start"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? getString("btn-show-less") : getString("btn-show-more")}
+          </Button>
+        )}
+      </div>
+      {(title || pageCount > 0) && (
+        <div className="tool-result-pdfx-cap">
+          {title && <span className="tool-result-pdfx-cap-title">{title}</span>}
+          {pageCount > 0 && (
+            <span className="tool-result-pdfx-cap-pages">
+              {pageCount} {getString("tool-result-pages")}
+            </span>
+          )}
         </div>
-      )}
-      <pre className="tool-result-code-output">{display}</pre>
-      {isTruncatable && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="pdf-excerpt-toggle"
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? getString("btn-show-less") : getString("btn-show-more")}
-        </Button>
       )}
     </div>
   );

@@ -14,6 +14,7 @@
  */
 
 import * as React from "react";
+import { BookOpenIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Button from "@/components/ui/button";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -24,6 +25,12 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Badge } from "@/components/ui/Badge";
 import { Banner } from "@/components/ui/alert";
+import { useCommandPalette } from "./CommandPalette";
+import { GraphFilterDialog } from "./graph/GraphFilterDialog";
+import { DEFAULT_FILTER, DEFAULT_SCOPE } from "./graph/graphFilter";
+import { EMPTY_DATA } from "./graph/graphPaneConfig";
+import type { GraphLayer } from "./graph/unifiedGraphTypes";
+import { AvatarGlyph } from "./discussion/DiscussionMessageList";
 import {
   UsageTableDemo,
   StackedBarDemo,
@@ -46,6 +53,7 @@ import {
 import {
   DiffReplaceDemo,
   DiffUpdateDemo,
+  DiffAppendDemo,
   CodeBlockDemo,
   CodeResultDemo,
   PdfExcerptDemo,
@@ -54,6 +62,9 @@ import {
   AttachmentChipsDemo,
   DragDropDemo,
   GlobeDemo,
+  LightboxDemo,
+  MathBlockDemo,
+  GnetCanvasDemo,
 } from "./gallery/GalleryContentRendering";
 import {
   TabsIconsDemo,
@@ -135,7 +146,7 @@ function Field({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <div className="grid grid-cols-[200px_1fr] items-center gap-[var(--space-4)] min-h-[40px] py-[var(--space-2)] border-t border-[var(--hub-row-divider)] first:border-t-0">
+    <div className="grid grid-cols-[220px_1fr] items-center gap-[var(--space-4)] min-h-[40px] py-[var(--space-2)] border-t border-[var(--hub-row-divider)] first:border-t-0">
       <span className="text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
         {label}
       </span>
@@ -153,6 +164,13 @@ export function HubGalleryPane(): React.ReactElement {
   // ── 交互态 ──
   const [checked, setChecked] = React.useState(true);
   const [indeterminate, setIndeterminate] = React.useState(true);
+  const [p1, setP1] = React.useState(false);
+  const [p2, setP2] = React.useState(true);
+  const [typeDots, setTypeDots] = React.useState<string[]>(["method"]);
+  const [levels, setLevels] = React.useState<string[]>(["L2", "L3"]);
+  const [pct, setPct] = React.useState(45);
+  const [yearFrom, setYearFrom] = React.useState(2022);
+  const [yearTo, setYearTo] = React.useState(2025);
   const [switchOn, setSwitchOn] = React.useState(true);
   const [switchLoading, setSwitchLoading] = React.useState(false);
   const [seg, setSeg] = React.useState<string>("a");
@@ -167,8 +185,15 @@ export function HubGalleryPane(): React.ReactElement {
   const [select, setSelect] = React.useState("daily");
   const [tags, setTags] = React.useState<string[]>(["long-context", "attention"]);
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [filterDialogOpen, setFilterDialogOpen] = React.useState(false);
+  const [captureOpen, setCaptureOpen] = React.useState(false);
   const [progress, setProgress] = React.useState(62);
   const [confirmResult, setConfirmResult] = React.useState("");
+  const palette = useCommandPalette();
+  const activeLayers = React.useMemo(
+    () => new Set<GraphLayer>(["concept", "paper"]),
+    [],
+  );
 
   return (
     <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
@@ -193,6 +218,7 @@ export function HubGalleryPane(): React.ReactElement {
             <Button variant="default">Primary</Button>
             <Button variant="outline">Outline</Button>
             <Button variant="ghost">Ghost</Button>
+            <Button variant="danger-ghost">Danger ghost</Button>
             <Button variant="destructive">Destructive</Button>
             <Button variant="link">Link</Button>
           </Field>
@@ -214,6 +240,29 @@ export function HubGalleryPane(): React.ReactElement {
             <Button variant="ghost" tooltip="Tooltip via Button prop">
               Hover me
             </Button>
+          </Field>
+          {/* 2026-08-26 D 组补陈列：图标钮选中态（黑底白 icon = default 变体）
+              + 悬停显影删除（hover-reveal，Provider 卡同制）。 */}
+          <Field label="Icon button · selected / hover-reveal">
+            <Button variant="default" size="icon" ariaLabel="selected icon button">
+              <PlusIcon className="size-4" />
+            </Button>
+            <div className="group flex items-center gap-[var(--space-1)]">
+              <Button variant="ghost" size="icon" ariaLabel="row action">
+                <PlusIcon className="size-4" />
+              </Button>
+              <Button
+                variant="danger-ghost"
+                size="icon"
+                className="opacity-0 group-hover:opacity-100"
+                ariaLabel="delete (hover reveal)"
+              >
+                <Trash2Icon className="size-4" />
+              </Button>
+            </div>
+            <span className="[font:var(--ui-font-caption)] text-muted-foreground">
+              black square = selected · hover the row → delete reveals
+            </span>
           </Field>
           <Field label="ConfirmButton · useConfirm">
             <ConfirmButton
@@ -270,6 +319,14 @@ export function HubGalleryPane(): React.ReactElement {
               aria-label="temperature"
             />
           </Field>
+          {/* 2026-08-26 D 组补陈列：mono 输入（cron 表达式，原型 §2）。 */}
+          <Field label="Mono input · cron">
+            <Input
+              className="w-[180px] font-[family-name:var(--font-mono)]"
+              defaultValue="0 9 * * 1-5"
+              aria-label="cron expression"
+            />
+          </Field>
           <Field label="SearchInput · sm / md / lg">
             <SearchInput
               size="sm"
@@ -316,6 +373,42 @@ export function HubGalleryPane(): React.ReactElement {
               {slider}
             </span>
           </Field>
+          {/* 2026-08-26 D 组补陈列：百分比滑杆 + 年份区间对（原型 §2）。 */}
+          <Field label="Slider · percent">
+            <Slider
+              value={pct}
+              onChange={setPct}
+              min={0}
+              max={100}
+              step={5}
+              ariaLabel="percent"
+              className="w-[200px]"
+            />
+            <span className="tabular-nums text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
+              {pct}%
+            </span>
+          </Field>
+          <Field label="Year range pair">
+            <NumberField
+              value={yearFrom}
+              onChange={(v) => setYearFrom(v ?? 2022)}
+              min={1900}
+              max={2100}
+              step={1}
+              aria-label="year from"
+              className="w-[88px]"
+            />
+            <span className="text-[color:var(--text-secondary)]">—</span>
+            <NumberField
+              value={yearTo}
+              onChange={(v) => setYearTo(v ?? 2025)}
+              min={1900}
+              max={2100}
+              step={1}
+              aria-label="year to"
+              className="w-[88px]"
+            />
+          </Field>
         </section>
 
         <section>
@@ -357,6 +450,37 @@ export function HubGalleryPane(): React.ReactElement {
               </ToggleGroupItem>
             </ToggleGroup>
           </Field>
+          {/* 2026-08-26 D 组补陈列：知识类型全 6 类（真机 --type-* token）+
+              概念层级 L1–L5（真机 --level-* token）。 */}
+          <Field label="ToggleGroup · dots (6 knowledge types)">
+            <ToggleGroup
+              variant="filter"
+              value={typeDots}
+              onValueChange={setTypeDots}
+              aria-label="knowledge types"
+            >
+              <ToggleGroupItem value="method" dotColor="var(--type-method)">Method</ToggleGroupItem>
+              <ToggleGroupItem value="theory" dotColor="var(--type-theory)">Theory</ToggleGroupItem>
+              <ToggleGroupItem value="fact" dotColor="var(--type-fact)">Fact</ToggleGroupItem>
+              <ToggleGroupItem value="metric" dotColor="var(--type-metric)">Metric</ToggleGroupItem>
+              <ToggleGroupItem value="problem" dotColor="var(--type-problem)">Problem</ToggleGroupItem>
+              <ToggleGroupItem value="tool" dotColor="var(--type-tool)">Tool</ToggleGroupItem>
+            </ToggleGroup>
+          </Field>
+          <Field label="Concept levels L1–L5">
+            <ToggleGroup
+              variant="filter"
+              value={levels}
+              onValueChange={setLevels}
+              aria-label="concept levels"
+            >
+              <ToggleGroupItem value="L1" dotColor="var(--level-L1)">L1</ToggleGroupItem>
+              <ToggleGroupItem value="L2" dotColor="var(--level-L2)">L2</ToggleGroupItem>
+              <ToggleGroupItem value="L3" dotColor="var(--level-L3)">L3</ToggleGroupItem>
+              <ToggleGroupItem value="L4" dotColor="var(--level-L4)">L4</ToggleGroupItem>
+              <ToggleGroupItem value="L5" dotColor="var(--level-L5)">L5</ToggleGroupItem>
+            </ToggleGroup>
+          </Field>
           <Field label="ToggleGroup · default (boxed)">
             <ToggleGroup
               value={[seg]}
@@ -368,17 +492,52 @@ export function HubGalleryPane(): React.ReactElement {
             </ToggleGroup>
           </Field>
           <Field label="Checkbox · 3 states">
-            <Checkbox
-              checked={checked}
-              onChange={setChecked}
-              aria-label="checked demo"
-            />
-            <Checkbox
-              checked={indeterminate}
-              onChange={setIndeterminate}
-              aria-label="indeterminate demo"
-            />
-            <Checkbox checked={false} onChange={() => {}} aria-label="unchecked demo" />
+            <label className="flex cursor-pointer items-center gap-[var(--space-2)] text-[length:var(--text-sm)]">
+              <Checkbox
+                checked={checked}
+                onChange={setChecked}
+                aria-label="checked demo"
+              />
+              On
+            </label>
+            <label className="flex cursor-pointer items-center gap-[var(--space-2)] text-[length:var(--text-sm)]">
+              <Checkbox
+                checked={false}
+                indeterminate={indeterminate}
+                onChange={setIndeterminate}
+                aria-label="indeterminate demo"
+              />
+              Indeterminate
+            </label>
+            <label className="flex cursor-pointer items-center gap-[var(--space-2)] text-[length:var(--text-sm)]">
+              <Checkbox checked={false} onChange={() => {}} aria-label="unchecked demo" />
+              Off
+            </label>
+          </Field>
+          {/* 2026-08-26 D 组补陈列：勾选列表行（参与者选择，原型 §3）。 */}
+          <Field label="Checkbox list rows">
+            <div className="flex w-[300px] flex-col">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-[var(--space-2)] border-t border-[var(--hub-row-divider)] py-[var(--space-2)] first:border-t-0">
+                <Checkbox checked={p1} onChange={setP1} aria-label="participant methodologist" />
+                <AvatarGlyph label="Methodologist" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[length:var(--text-sm)]">Methodologist</span>
+                  <span className="block [font:var(--ui-font-caption)] text-muted-foreground">
+                    research design &amp; statistics
+                  </span>
+                </span>
+              </label>
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-[var(--space-2)] border-t border-[var(--hub-row-divider)] py-[var(--space-2)] first:border-t-0">
+                <Checkbox checked={p2} onChange={setP2} aria-label="participant surveyor" />
+                <AvatarGlyph label="Surveyor" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[length:var(--text-sm)]">Surveyor</span>
+                  <span className="block [font:var(--ui-font-caption)] text-muted-foreground">
+                    fast literature mapping
+                  </span>
+                </span>
+              </label>
+            </div>
           </Field>
           <Field label="Switch · on / loading">
             <Toggle
@@ -441,6 +600,13 @@ export function HubGalleryPane(): React.ReactElement {
           <Field label="Banner · tones">
             <div className="flex flex-col gap-[var(--space-2)] w-full max-w-[420px]">
               <Banner tone="error" message="OpenAlex failed: 429 Too Many Requests" onRetry={() => {}} />
+              {/* 2026-08-26 D 组补陈列：warning 档 + 关闭 ×（原型 §4 三档全）。 */}
+              <Banner
+                tone="warn"
+                message="Index model is stale — rebuild the full-text index"
+                onRetry={() => {}}
+                onDismiss={() => {}}
+              />
               <Banner tone="info" message="Imported 12 items to Reading List" />
             </div>
           </Field>
@@ -457,6 +623,10 @@ export function HubGalleryPane(): React.ReactElement {
             <Button variant="outline" size="sm" onClick={() => toast.info("Deep research started")}>
               info
             </Button>
+            {/* v1.73（用户裁决「加注」）：此为应用内 C 类通道；生产 A/B 类通知已迁 Zotero 原生弹条 */}
+            <span className="w-full [font:var(--ui-font-caption)] text-muted-foreground">
+              In-app channel only — production success/error notices route to Zotero native toasts.
+            </span>
           </Field>
           <Field label="Spinner · OrbitRings">
             <Spinner size={10} />
@@ -486,10 +656,18 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
           <Field label="Empty · Loading · Error">
             <div className="border border-dashed border-[var(--hub-hairline)] rounded-[var(--radius)] px-[var(--space-6)] w-[300px]">
-              <EmptyState title="No trackers yet" desc="Track authors, citations or domains." />
+              {/* 2026-08-26 D 组补陈列：空态四件全（图标+标题+描述+主钮，原型 .empty）。 */}
+              <EmptyState
+                icon={<BookOpenIcon className="size-7" />}
+                title="No trackers yet"
+                desc="Track authors, citations or domains."
+              >
+                <Button variant="default" size="lg">+ Add tracker</Button>
+              </EmptyState>
             </div>
             <LoadingState title="Loading events…" inline />
-            <ErrorState message="Failed to load domains" />
+            {/* 2026-08-26 D 组补陈列：ErrorState 补 Retry 钮（组件支持 onRetry）。 */}
+            <ErrorState message="Failed to load domains" onRetry={() => {}} />
           </Field>
         </section>
 
@@ -507,6 +685,39 @@ export function HubGalleryPane(): React.ReactElement {
                 { label: "Remove from graph", danger: true, onClick: () => {} },
               ]}
             />
+          </Field>
+          {/* 2026-08-26 D 组补陈列（用户裁决「浮层五件」）：以下五件为原型 §5 全量。 */}
+          <Field label="Graph filter dialog (real)">
+            <Button variant="default" size="sm" onClick={() => setFilterDialogOpen(true)}>
+              Open filter dialog
+            </Button>
+            <span className="[font:var(--ui-font-caption)] text-muted-foreground">
+              real GraphFilterDialog · empty dataset
+            </span>
+          </Field>
+          <Field label="Command palette (⌘K)">
+            <Button variant="outline" size="sm" onClick={() => palette.open()}>
+              Open palette
+            </Button>
+            <span className="[font:var(--ui-font-caption)] text-muted-foreground">
+              real provider (HubRoot) · grouped overline + 2px red focus bar + kbd footer
+            </span>
+          </Field>
+          <Field label="Shortcut capture (anatomy)">
+            <Button variant="outline" size="sm" onClick={() => setCaptureOpen(true)}>
+              Recapture shortcut…
+            </Button>
+            <span className="[font:var(--ui-font-caption)] text-muted-foreground">
+              shape replica — the real modal is prefs-bound (Settings → Shortcuts)
+            </span>
+          </Field>
+          <Field label="Lightbox · fullview">
+            <LightboxDemo />
+          </Field>
+          <Field label="Tooltip">
+            <Button variant="outline" size="sm" tooltip="Level 4 = can be restated and linked">
+              What is a level?
+            </Button>
           </Field>
         </section>
 
@@ -639,10 +850,12 @@ export function HubGalleryPane(): React.ReactElement {
             与 kit 逐一对照（MermaidBlock 因运行时按需注入不在画廊陈列）。 */}
         <section>
           <SectionHeader title="Content Rendering · Tool Output · Rich Blocks" />
-          <Field label="Diff · replace / update">
+          <Field label="Diff · replace / update / append">
             <div className="flex flex-col gap-[var(--space-2)]">
               <DiffReplaceDemo />
               <DiffUpdateDemo />
+              {/* 2026-08-26 D 组补陈列：append 变体（原型三变体补齐）。 */}
+              <DiffAppendDemo />
             </div>
           </Field>
           <Field label="Code block · copy · collapse">
@@ -668,6 +881,13 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
           <Field label="Globe spinner">
             <GlobeDemo />
+          </Field>
+          {/* 2026-08-26 D 组补陈列：KaTeX 公式（真管线）+ 关联网络画布锚点。 */}
+          <Field label="Math · KaTeX (block + inline)">
+            <MathBlockDemo />
+          </Field>
+          <Field label="Graph canvas anchor (node/edge shapes)">
+            <GnetCanvasDemo />
           </Field>
         </section>
 
@@ -787,6 +1007,52 @@ export function HubGalleryPane(): React.ReactElement {
             </Button>
             <Button size="sm" onClick={() => setDialogOpen(false)}>
               Apply
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Graph filter dialog (real component, empty dataset) */}
+      <GraphFilterDialog
+        open={filterDialogOpen}
+        data={EMPTY_DATA}
+        activeLayers={activeLayers}
+        filter={DEFAULT_FILTER}
+        onFilterChange={() => {}}
+        scope={DEFAULT_SCOPE}
+        onScopeChange={() => {}}
+        onClose={() => setFilterDialogOpen(false)}
+      />
+
+      {/* Shortcut capture anatomy (shape replica — real modal is prefs-bound) */}
+      <Dialog open={captureOpen} onOpenChange={setCaptureOpen} modal>
+        <DialogContent ariaLabel="Shortcut capture anatomy">
+          <DialogBody>
+            <div className="flex flex-col items-center gap-[var(--space-3)] py-[var(--space-4)]">
+              <span className="[font:var(--ui-font-meta)]">Capture shortcut</span>
+              <span className="flex items-center gap-[var(--space-2)]">
+                {["Ctrl", "Shift", "C"].map((k, i) => (
+                  <React.Fragment key={k}>
+                    <kbd className="inline-flex min-h-[var(--space-6)] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-[var(--space-2-5)] font-[family-name:var(--font-mono)] text-[length:var(--text-md)] font-semibold text-[color:var(--text-primary)]">
+                      {k}
+                    </kbd>
+                    {i < 2 && (
+                      <span className="text-[color:var(--text-tertiary)]">+</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </span>
+              <span className="[font:var(--ui-font-caption)] text-muted-foreground">
+                Press Esc to cancel · Ctrl/Cmd-only combos are not capturable (browser limit)
+              </span>
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={() => setCaptureOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={() => setCaptureOpen(false)}>
+              Save
             </Button>
           </DialogFooter>
         </DialogContent>

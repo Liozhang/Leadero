@@ -5,8 +5,8 @@
  * - 参与者发言 = 助手语义：无气泡、左对齐全宽（§16.1 [MUST]），
  *   前缀行 = Avatar 字形 + soul 名（meta 12px）；正文走 .leadero-markdown.prose
  *   管线（Newsreader 衬线正文，G6 三处合法栖身地之一）
- * - 用户插话 = 用户消息语义：右对齐气泡（--user-bubble-bg、圆角 10/10/4/10、
- *   max-width 85%）
+ * - 用户插话 = 用户消息语义：右对齐气泡（--user-bubble-bg、radius-btn 8px、
+ *   max-width 75%；v1.65 ⑫ 已对齐原型 .msg-u，勿再回退旧值）
  * - 主持人/system/error = 居中斜体 meta 行（对齐 leadero-system-message 形态）
  * - speaker_start → 发言者行内 OrbitRings 占位；turn 落库后整段替换（无打字机）
  * - 自动滚动：新消息到底部（§16.4 的简化版——无 token 流，按消息粒度跟随；

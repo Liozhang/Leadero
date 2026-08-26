@@ -103,14 +103,15 @@ export function TabsIconsDemo(): React.ReactElement {
 }
 
 /* ── 右栏面板形态（2px 左缘容器 · 开关行 · 参与者行发言指示）──
-   解剖逐条对齐 DiscussionPanel：border-l hairline 容器、Switch 行、
-   48px 参与者行 + hover 灯罩 + 发言中 2px 左条（--hub-indicator-*）。*/
+   v1.73（用户裁决「右栏按原型」）：容器左缘 2px 深线（原型 .aside-demo）；
+   发言指示 = 行左缘 2px 品牌条（absolute，原在名字右侧）。
+   解剖对齐 DiscussionPanel 真机实现。*/
 
 export function RightRailPanelDemo(): React.ReactElement {
   const [autoRotate, setAutoRotate] = React.useState(true);
   const [autoApprove, setAutoApprove] = React.useState(false);
   return (
-    <div className="flex w-[280px] flex-col gap-[var(--space-3)] border-l border-[var(--hub-hairline)] pl-[var(--space-3)]">
+    <div className="flex w-[280px] flex-col gap-[var(--space-3)] border-l-2 border-[color:var(--border-strong)] pl-[var(--space-3)]">
       <div className="flex items-center justify-between gap-[var(--space-2)]">
         <label className="[font:var(--ui-font-meta)] text-muted-foreground">
           Auto-rotate turns
@@ -124,8 +125,12 @@ export function RightRailPanelDemo(): React.ReactElement {
         <Toggle checked={autoApprove} onChange={setAutoApprove} ariaLabel="auto approve" />
       </div>
       <ul className="flex flex-col">
-        {/* 发言中：2px 强调左条以 border 呈现（§19.3 指示手法） */}
-        <li className="group flex min-h-[var(--row-height-md)] items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] hover:bg-[color:var(--hub-bg-hover)]">
+        {/* 发言中：2px 品牌条贴行左缘（§19.3 指示手法） */}
+        <li className="group relative flex min-h-[var(--row-height-md)] items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] hover:bg-[color:var(--hub-bg-hover)]">
+          <span
+            aria-hidden="true"
+            className="absolute bottom-[var(--space-1)] left-0 top-[var(--space-1)] w-[var(--hub-indicator-width)] rounded-full bg-[color:var(--hub-indicator-color)]"
+          />
           <AvatarGlyph label="Methodologist" />
           <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)]">
             Methodologist
@@ -133,10 +138,6 @@ export function RightRailPanelDemo(): React.ReactElement {
               speaking · round 3
             </span>
           </span>
-          <span
-            aria-hidden="true"
-            className="w-[var(--hub-indicator-width)] self-stretch bg-[color:var(--hub-indicator-color)]"
-          />
           <span className="shrink-0 text-right [font:var(--ui-font-caption)] tabular-nums text-muted-foreground">
             4
           </span>
@@ -177,9 +178,11 @@ export function ComposerDemo(): React.ReactElement {
         />
         <div className="flex items-center justify-between gap-[var(--space-2)]">
           {anchor ? (
-            <span className="inline-flex min-w-0 max-w-[240px] items-center gap-[var(--space-1)] rounded-full border border-[var(--hub-hairline)] py-[calc(var(--space-0-5))] pl-[var(--space-1-5)] pr-[var(--space-0-5)]">
+            /* v1.73（用户裁决「锚点 chip 按原型」）：radius-btn 近直角 + 细边框 +
+               衬线标题（原型 .anchor-chip 制；衬线=红线登记例外）。 */
+            <span className="inline-flex min-w-0 max-w-[240px] items-center gap-[var(--space-1)] rounded-[var(--radius-btn)] border border-[var(--border-subtle)] bg-transparent py-[var(--space-1)] pl-[var(--space-1-5)] pr-[var(--space-0-5)]">
               <FileIcon className="size-[var(--icon-xs)] shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 truncate [font:var(--ui-font-body)]">
+              <span className="min-w-0 truncate [font-family:var(--font-serif)] [font-size:var(--text-xs)]">
                 {anchor}
               </span>
               <Button
@@ -234,7 +237,7 @@ export function FabDemo(): React.ReactElement {
 /* ── 消息形态：参与者衬线正文（无气泡左对齐）/ 用户右对齐气泡 ──
    解剖逐字对齐 DiscussionMessageList：前缀行 = AvatarGlyph + 名（meta）、
    正文走 .leadero-markdown.prose 管线；用户气泡 = --user-bubble-bg +
-   圆角 btn 档 + max-w 85%。*/
+   圆角 btn 档 + max-w 75%（原型 .msg-u 法值）。*/
 
 export function MessageFormsDemo(): React.ReactElement {
   return (
@@ -283,12 +286,12 @@ export function NavOutlineDemo(): React.ReactElement {
       </Button>
       <Button
         variant="ghost"
-        className="relative flex h-8 w-full items-center gap-2 rounded-[var(--radius-btn)] px-2.5 text-left text-sm font-medium opacity-100"
+        className="flex h-8 w-full items-center gap-2 rounded-[var(--radius-btn)] px-2.5 text-left text-sm font-medium opacity-100 text-[color:var(--leadero-brand-text)]"
         type="button"
       >
-        {/* 激活态立法 = 中性字 + 2px 品牌红左条（leadero-hub.css 单源） */}
-        Active (indicator bar)
-        <span className="pointer-events-none absolute left-0 top-[var(--space-1-5)] bottom-[var(--space-1-5)] w-[var(--hub-indicator-width)] rounded-full bg-[var(--hub-indicator-color)]" />
+        {/* 激活态立法（2026-08-25 深夜终裁，leadero-hub.css [data-active] 单源）：
+            品牌红字 + 图标不透明，无左条——红左条方案已销案，勿在此复活。 */}
+        Active (brand text)
       </Button>
     </div>
   );

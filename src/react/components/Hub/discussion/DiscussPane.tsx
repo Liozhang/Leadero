@@ -57,7 +57,7 @@ function DiscussPaneBody({
 
   if (d.loadError) {
     return (
-      <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-4)] px-[var(--page-content-padding)]">
+      <div className="flex-1 min-w-0 overflow-y-auto py-[var(--space-8)] px-[var(--page-content-padding)]">
         <SectionHeader
           title={getString("discussion-page-title")}
           desc={getString("discussion-page-sub")}
@@ -69,7 +69,7 @@ function DiscussPaneBody({
 
   if (d.sessions === null) {
     return (
-      <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-4)] px-[var(--page-content-padding)]">
+      <div className="flex-1 min-w-0 overflow-y-auto py-[var(--space-8)] px-[var(--page-content-padding)]">
         <SectionHeader
           title={getString("discussion-page-title")}
           desc={getString("discussion-page-sub")}
@@ -82,7 +82,7 @@ function DiscussPaneBody({
   return (
     <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
       {!d.session ? (
-        <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-4)] px-[var(--page-content-padding)]">
+        <div className="flex-1 min-w-0 overflow-y-auto py-[var(--space-8)] px-[var(--page-content-padding)]">
           <SectionHeader
             title={getString("discussion-page-title")}
             desc={getString("discussion-page-sub")}

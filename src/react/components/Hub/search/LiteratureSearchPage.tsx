@@ -157,7 +157,7 @@ export function LiteratureSearchPage({
     !!sem.buildResult;
 
   return (
-    <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-4)] overflow-hidden">
+    <div className="hub-lit-page flex flex-col h-full py-[var(--space-8)] px-[var(--page-content-padding)] gap-[var(--space-4)] overflow-hidden">
       {/* ═══ 工具行（唯一、常驻）：查询簇 ‖ 右端 配置+锚点工具簇 ═══ */}
       <div className="flex gap-[var(--space-2)] items-center relative">
         <SearchInput

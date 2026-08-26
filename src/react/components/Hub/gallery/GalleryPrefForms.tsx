@@ -166,10 +166,10 @@ export function ProviderCardAnatomyDemo(): React.ReactElement {
           Configured
         </span>
         <div className="hub-provider-card-actions">
+          {/* v1.73：收编 ghost+手写红字类 → danger-ghost 变体（原型第六变体落地） */}
           <Button
-            variant="ghost"
+            variant="danger-ghost"
             size="icon"
-            className="text-destructive hover:text-destructive"
             tooltip="Delete (hover reveal)"
             ariaLabel="delete provider demo"
           >

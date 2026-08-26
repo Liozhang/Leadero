@@ -108,8 +108,10 @@ function DiscussionPanelBody({
 
   const statusText = getString(`discussion-status-${session.status}` as any);
 
+  // v1.73（2026-08-26 用户裁决「右栏按原型」）：左缘 2px 深线（原型 .aside-demo
+  // border-left 2px line-strong），退役 1px hairline。
   return (
-    <aside className="flex min-h-0 flex-col overflow-y-auto scrollbar border-l border-[var(--hub-hairline)] bg-background">
+    <aside className="flex min-h-0 flex-col overflow-y-auto scrollbar border-l-2 border-[color:var(--border-strong)] bg-background">
       <div className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)]">
         {/* 操作反馈（导出/复制/删除收尾等） */}
         {notice && (
@@ -230,8 +232,15 @@ function DiscussionPanelBody({
               return (
                 <li
                   key={soulId}
-                  className="group flex min-h-[var(--row-height-md)] items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] hover:bg-[color:var(--hub-bg-hover)]"
+                  className="group relative flex min-h-[var(--row-height-md)] items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] hover:bg-[color:var(--hub-bg-hover)]"
                 >
+                  {/* 当前发言指示（v1.73 按原型）：2px 品牌条贴行左缘（原在名字右侧） */}
+                  {isSpeaking && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-[var(--space-1)] left-0 top-[var(--space-1)] w-[var(--hub-indicator-width)] rounded-full bg-[color:var(--hub-indicator-color)]"
+                    />
+                  )}
                   <AvatarGlyph label={label} />
                   <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
                     {label}
@@ -241,13 +250,6 @@ function DiscussionPanelBody({
                       </span>
                     )}
                   </span>
-                  {/* 当前发言指示：2px 强调左条语义以 border 呈现（§19.3） */}
-                  {isSpeaking && (
-                    <span
-                      aria-hidden="true"
-                      className="w-[var(--hub-indicator-width)] self-stretch bg-[color:var(--hub-indicator-color)]"
-                    />
-                  )}
                   <span className="shrink-0 text-right [font:var(--ui-font-caption)] tabular-nums text-muted-foreground">
                     {getString("discussion-speaker-count", {
                       args: { count: String(counts[soulId] ?? 0) },
