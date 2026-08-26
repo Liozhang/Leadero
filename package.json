@@ -101,7 +101,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "mocha": "^11.7.1",
     "patch-package": "^8.0.1",
-    "postcss": "^8.5.15",
+    "postcss": "^8.5.26",
     "postinstall-postinstall": "^2.1.0",
     "prettier": "^3.6.2",
     "topojson-client": "^3.1.0",
