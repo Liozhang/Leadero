@@ -66,7 +66,7 @@
     "katex": "^0.16.9",
     "lucide-react": "^1.29.0",
     "marked": "^17.0.5",
-    "marked-katex-extension": "^5.1.10",
+    "marked-katex-extension": "^5.1.12",
     "mermaid": "^11.16.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284",
