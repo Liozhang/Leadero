@@ -42,7 +42,7 @@ import Button from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SidebarPane } from "@/components/ui/SidebarPane";
 import { DetailPanel } from "@/components/ui/DetailPanel";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import {
   MenuDropdown,
   type MenuItemConfig,

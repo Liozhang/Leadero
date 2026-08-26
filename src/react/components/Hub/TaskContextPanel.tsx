@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import EmptyState from "@/components/ui/EmptyState";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import { toErrorMessage } from "../../utils/error";
 
 interface TaskContextItem {

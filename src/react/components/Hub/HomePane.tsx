@@ -23,7 +23,7 @@ import {
 import type { HubFunc } from "./hubTypes";
 import { getString, formatRelativeTime } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";

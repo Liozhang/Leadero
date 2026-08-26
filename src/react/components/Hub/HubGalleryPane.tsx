@@ -44,6 +44,18 @@ import {
   SkeletonDemo,
 } from "./gallery/GalleryDataDisplay";
 import {
+  DiffReplaceDemo,
+  DiffUpdateDemo,
+  CodeBlockDemo,
+  CodeResultDemo,
+  PdfExcerptDemo,
+  PaperImagesDemo,
+  ImageResultDemo,
+  AttachmentChipsDemo,
+  DragDropDemo,
+  GlobeDemo,
+} from "./gallery/GalleryContentRendering";
+import {
   TabsIconsDemo,
   RightRailPanelDemo,
   ComposerDemo,
@@ -112,7 +124,7 @@ import {
   AvatarGroupCount,
 } from "@/components/ui/avatar";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/toast";
 
 /** 演示行：左标签 + 右内容的网格（settings 表单行制式）。 */
 function Field({
@@ -617,6 +629,43 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
           <Field label="Skeleton rows">
             <SkeletonDemo />
+          </Field>
+        </section>
+
+        {/* 2026-08-26 回写：原型 kit 第十节「内容渲染批」（diff/codebox/dgm/
+            pdfx/imggrid/atch/dropzone/globe）的真机终审锚点。挂真实组件，
+            与 kit 逐一对照（MermaidBlock 因运行时按需注入不在画廊陈列）。 */}
+        <section className="mt-[var(--space-8)]">
+          <SectionHeader title="Content Rendering · Tool Output · Rich Blocks" />
+          <Field label="Diff · replace / update">
+            <div className="flex flex-col gap-[var(--space-2)]">
+              <DiffReplaceDemo />
+              <DiffUpdateDemo />
+            </div>
+          </Field>
+          <Field label="Code block · copy · collapse">
+            <CodeBlockDemo />
+          </Field>
+          <Field label="Code result · stdout">
+            <CodeResultDemo />
+          </Field>
+          <Field label="PDF excerpt">
+            <PdfExcerptDemo />
+          </Field>
+          <Field label="Paper images grid">
+            <PaperImagesDemo />
+          </Field>
+          <Field label="Image result · svg">
+            <ImageResultDemo />
+          </Field>
+          <Field label="Attachment chips (image / item / file)">
+            <AttachmentChipsDemo />
+          </Field>
+          <Field label="Drag-drop overlay (static)">
+            <DragDropDemo />
+          </Field>
+          <Field label="Globe spinner">
+            <GlobeDemo />
           </Field>
         </section>
 
