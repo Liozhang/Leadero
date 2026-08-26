@@ -10,13 +10,15 @@
  *
  * 数据与动作在 useAiModels；类型/映射在 aiModelsTypes；本文件只做视图组装。
  *
- * Phase 1 范围（不变)：全局参数 + provider/model 只读 + apiKey/参数编辑 +
- * feature→model 映射 + 删除；不含 OAuth 登录/连接测试/新建。
+ * OAuth 管理（2026-08-26）：会话型 provider（Copilot/Codex/HuggingFace）的
+ * apiKey 输入只读，卡片内提供登录/登出/重新登录；取 key 型（OpenRouter）
+ * 保留手动粘贴路径，另提供 OAuth 登录取 key 与登出（清 key）。
  *
  * @module react/components/Hub/settings/models/AiModelsSection
  */
 import { Card } from "@/components/ui/card";
-import React from "react";
+import React, { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { getString } from "../../../../utils/locale";
 import { useCollapseState } from "../../../../hooks/useCollapseState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -42,7 +44,7 @@ import { ModelDialog } from "./ModelDialog";
 import { useAiModels } from "./useAiModels";
 import {
   FEATURES,
-  OAUTH_PROVIDER_IDS,
+  OAUTH_KEY_ACQUISITION_IDS,
   LOCAL_EMBEDDING_MODELS,
   FEATURE_LABEL_KEY,
   capabilityLabel,
@@ -53,6 +55,8 @@ export function AiModelsSection(): React.ReactElement {
   // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref)
   const [collapsedProviders, toggleProviderCollapsed] =
     useCollapseState("providers");
+  // Google client id 输入草稿（null = 未编辑，显示已存值；blur 才写 pref）
+  const [googleIdDraft, setGoogleIdDraft] = useState<string | null>(null);
 
   if (m.loading) {
     return <SectionLoading title={getString("common-loading")} />;
@@ -131,9 +135,10 @@ export function AiModelsSection(): React.ReactElement {
             )}
             {visibleProviders.length > 0 &&
               visibleProviders.map((p) => {
-                const isOAuth =
-                  p.authMode === "oauth" ||
-                  (OAUTH_PROVIDER_IDS.has(p.id) && p.authMode !== "api");
+                // OAuth 会话型（authMode ≠ api_key：Copilot/Codex/HuggingFace）；
+                // openrouter 等取 key 型保持 api_key，另行判断。
+                const isOAuth = !!p.authMode && p.authMode !== "api_key";
+                const isOAuthKeyProvider = OAUTH_KEY_ACQUISITION_IDS.has(p.id);
                 // v1.60：配置状态统一——key 有无即配置与否（ApiKeyInput hasValue 同语义），
                 // API-key 型不再无状态指示；OAuth 专属文案退役。
                 const configured = !!(p.apiKey && p.apiKey.trim());
@@ -202,7 +207,7 @@ export function AiModelsSection(): React.ReactElement {
                     {!isCollapsed && (
                       <div className="hub-provider-card-body">
                         {/* apiKey 输入（复用 ApiKeyInput：含 mask/show-hide/复制/ASCII 校验)。
-                          OAuth provider 只读 + 提示去 Zotero 偏好。*/}
+                          OAuth 会话型只读；登录/登出/重新登录在下方动作行。*/}
                         <div className="hub-provider-apikey-row">
                           <ApiKeyInput
                             labelText={getString(
@@ -215,12 +220,128 @@ export function AiModelsSection(): React.ReactElement {
                             readOnly={isOAuth}
                             placeholderText={
                               isOAuth
-                                ? getString("hub-settings-copilot-oauth-hint")
+                                ? getString("hub-settings-oauth-hint")
                                 : undefined
                             }
                             onCommit={(v) => m.commitProviderApiKey(p, v)}
                           />
                         </div>
+
+                        {/* Google 高级路径（官方合规 OAuth）：API-key 模式下提供
+                            client id 输入 + 登录；登录后翻转为会话型 UI。 */}
+                        {p.id === "google" && !isOAuth && (
+                          <div className="hub-provider-apikey-row">
+                            <label className="hub-settings-form-row">
+                              <span className="hub-settings-form-label">
+                                {getString(
+                                  "hub-settings-google-clientid-label",
+                                )}
+                              </span>
+                              <Input
+                                className="hub-settings-form-input"
+                                value={
+                                  googleIdDraft ?? m.googleClientId ?? ""
+                                }
+                                placeholder={getString(
+                                  "hub-settings-google-clientid-hint",
+                                )}
+                                onChange={(e) =>
+                                  setGoogleIdDraft(e.target.value)
+                                }
+                                onBlur={() => {
+                                  if (googleIdDraft !== null) {
+                                    void m.commitGoogleClientId(
+                                      googleIdDraft,
+                                    );
+                                    setGoogleIdDraft(null);
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                        )}
+
+                        {(isOAuth || isOAuthKeyProvider || p.id === "google") && (
+                          <div className="hub-settings-actions">
+                            {isOAuth ? (
+                              m.oauthStatus[p.id] ? (
+                                <>
+                                  <span
+                                    className="hub-status"
+                                    data-tone="ok"
+                                  >
+                                    {getString(
+                                      "hub-settings-oauth-signed-in",
+                                    )}
+                                  </span>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={m.oauthBusy !== null}
+                                    onClick={() => void m.loginOAuth(p.id)}
+                                  >
+                                    {getString(
+                                      "hub-settings-oauth-relogin",
+                                    )}
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={m.oauthBusy !== null}
+                                    onClick={() => void m.logoutOAuth(p.id)}
+                                  >
+                                    {getString("hub-settings-oauth-logout")}
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={m.oauthBusy !== null}
+                                  onClick={() => void m.loginOAuth(p.id)}
+                                >
+                                  {getString("hub-settings-oauth-login")}
+                                </Button>
+                              )
+                            ) : p.id === "google" ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={
+                                  m.oauthBusy !== null || !m.googleClientId
+                                }
+                                onClick={() => void m.loginOAuth(p.id)}
+                              >
+                                {getString("hub-settings-google-signin")}
+                              </Button>
+                            ) : m.oauthStatus[p.id] ? (
+                              <>
+                                <span className="hub-status" data-tone="ok">
+                                  {getString(
+                                    "hub-settings-openrouter-oauth-signed-in",
+                                  )}
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={m.oauthBusy !== null}
+                                  onClick={() => void m.logoutOAuth(p.id)}
+                                >
+                                  {getString("hub-settings-oauth-logout")}
+                                </Button>
+                              </>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={m.oauthBusy !== null}
+                                onClick={() => void m.loginOAuth(p.id)}
+                              >
+                                {getString("hub-wizard-openrouter-signin")}
+                              </Button>
+                            )}
+                          </div>
+                        )}
 
                         {/* v1.60：模型节标签（§23.6 overline 制式）——头行裸计数移除后，计数在此承载 */}
                         <div className="hub-overline hub-provider-models-label">

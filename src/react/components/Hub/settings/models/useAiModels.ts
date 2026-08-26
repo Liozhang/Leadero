@@ -19,6 +19,7 @@ import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/toast";
 import type { ProviderRow, ModelRow, CapabilityRows, Feature } from "./aiModelsTypes";
+import { OAUTH_KEY_ACQUISITION_IDS } from "./aiModelsTypes";
 
 export function useAiModels() {
   const [providers, setProviders] = useState<ProviderRow[]>([]);
@@ -49,6 +50,8 @@ export function useAiModels() {
     "download" | "delete" | null
   >(null);
   const [embeddingProgress, setEmbeddingProgress] = useState("");
+  /** Google OAuth 客户端 ID（高级路径：用户自建 GCP Desktop client）。 */
+  const [googleClientId, setGoogleClientId] = useState("");
   /** 当前下拉选中的本地模型名（Xenova/ 前缀 = 本地)。 */
   const embeddingTarget = featureModels.embedding?.startsWith("Xenova/")
     ? featureModels.embedding
@@ -104,6 +107,7 @@ export function useAiModels() {
         embLocalModel,
         embMode,
         fEmbedding,
+        gClientId,
       ] = await Promise.all([
         hubRequest<ProviderRow[]>("config.getAllProvidersFull"),
         hubRequest<ModelRow[]>("config.getAllModelsFull"),
@@ -119,10 +123,12 @@ export function useAiModels() {
         hubRequest<string>("config.getModelForFeature", {
           feature: "embedding",
         }),
+        prefsGetDynamic("ai.google.oauthClientId"),
       ]);
       setProviders(p ?? []);
       setModels(m ?? []);
       setEmbeddingModels(downloadedEmb ?? []);
+      setGoogleClientId(typeof gClientId === "string" ? gClientId : "");
       // embedding current value: API mode reads feature config, local reads pref
       const embCurrent =
         embMode === "local"
@@ -232,6 +238,85 @@ export function useAiModels() {
       setEmbeddingBusy(null);
     }
   }, [confirm, embeddingTarget, refresh, toast]);
+
+  // ---- OAuth 登录态与动作（Copilot/Codex/HuggingFace 会话 + OpenRouter 取 key）----
+  const [oauthStatus, setOauthStatus] = useState<Record<string, boolean>>({});
+  const [oauthBusy, setOauthBusy] = useState<string | null>(null);
+
+  const refreshOauthStatus = useCallback(async (providerIds: string[]) => {
+    const entries = await Promise.all(
+      providerIds.map(async (id) => {
+        try {
+          const st = await hubRequest<{ loggedIn: boolean }>(
+            "auth.getOAuthStatus",
+            { providerId: id },
+          );
+          return [id, !!st?.loggedIn] as const;
+        } catch {
+          return [id, false] as const;
+        }
+      }),
+    );
+    setOauthStatus(Object.fromEntries(entries));
+  }, []);
+
+  // 登录态与 providers 联动：OAuth 会话型（authMode ≠ api_key）+ 取 key 型
+  // （openrouter 等）都要查；其余 provider 不发请求。
+  useEffect(() => {
+    const ids = providers
+      .filter(
+        (p) =>
+          (p.authMode && p.authMode !== "api_key") ||
+          OAUTH_KEY_ACQUISITION_IDS.has(p.id),
+      )
+      .map((p) => p.id);
+    if (ids.length) void refreshOauthStatus(ids);
+  }, [providers, refreshOauthStatus]);
+
+  const loginOAuth = useCallback(
+    async (providerId: string) => {
+      setOauthBusy(providerId);
+      try {
+        await hubRequest("auth.loginOAuth", { providerId });
+        await refreshOauthStatus([providerId]);
+        // openrouter：宿主登录成功后把 key 写进 provider，刷新列表同步显示
+        await refresh();
+      } catch (e) {
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
+      } finally {
+        setOauthBusy(null);
+      }
+    },
+    [refresh, refreshOauthStatus, toast],
+  );
+
+  const logoutOAuth = useCallback(
+    async (providerId: string) => {
+      setOauthBusy(providerId);
+      try {
+        await hubRequest("auth.logoutOAuth", { providerId });
+        await refreshOauthStatus([providerId]);
+        // openrouter：登出会同时清掉 apiKey（OAuth 取的 key）
+        await refresh();
+      } catch (e) {
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
+      } finally {
+        setOauthBusy(null);
+      }
+    },
+    [refresh, refreshOauthStatus, toast],
+  );
+
+  // ---- Google OAuth client id（高级路径的登录前置）----
+  const commitGoogleClientId = useCallback(
+    async (value: string) => {
+      const v = value.trim();
+      if (v === googleClientId) return;
+      setGoogleClientId(v);
+      await setGlobalParam("ai.google.oauthClientId", v);
+    },
+    [googleClientId, setGlobalParam],
+  );
 
   // ---- Provider apiKey 编辑 ----
   const commitProviderApiKey = useCallback(
@@ -377,6 +462,9 @@ export function useAiModels() {
     embeddingBusy,
     embeddingProgress,
     embeddingTarget,
+    oauthStatus,
+    oauthBusy,
+    googleClientId,
     // 动作
     refresh,
     setGlobalParam,
@@ -388,5 +476,8 @@ export function useAiModels() {
     handleAddModel,
     deleteModel,
     setFeatureModel,
+    loginOAuth,
+    logoutOAuth,
+    commitGoogleClientId,
   };
 }

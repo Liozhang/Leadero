@@ -181,9 +181,11 @@ class ConfigManagerClass {
     const toSave = this.providers.filter(p => {
       const preset = presetMap.get(p.id);
       if (!preset) return true; // User-added provider
-      // Preset modified by user (name, baseUrl, apiKey, or adapter changed)
+      // Preset modified by user (name, baseUrl, apiKey, adapter, or authMode
+      // changed — e.g. google flipped to google_auth by OAuth login)
       return p.name !== preset.name || p.baseUrl !== preset.baseUrl ||
-        p.apiKey !== preset.apiKey || p.adapter !== preset.adapter;
+        p.apiKey !== preset.apiKey || p.adapter !== preset.adapter ||
+        (p.authMode || "api_key") !== (preset.authMode || "api_key");
     });
     setPrefDynamic("ai.providers", JSON.stringify(toSave));
   }

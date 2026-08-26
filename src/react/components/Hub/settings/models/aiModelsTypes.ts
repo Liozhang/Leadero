@@ -49,7 +49,11 @@ export const FEATURES = [
   "embedding",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
-export const OAUTH_PROVIDER_IDS = new Set(["copilot", "codex"]);
+/**
+ * api_key presets that can additionally acquire their key via OAuth
+ * sign-in (the OAuth product is a plain API key — both paths coexist).
+ */
+export const OAUTH_KEY_ACQUISITION_IDS = new Set(["openrouter"]);
 
 /** 本地 ONNX 嵌入模型清单（与 ModelDownloadManager.AVAILABLE_MODELS 对齐)。 */
 export const LOCAL_EMBEDDING_MODELS = [

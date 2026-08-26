@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { safeDebug } from "../../../../../utils/logger";
+import { OAUTH_KEY_ACQUISITION_IDS } from "./aiModelsTypes";
 
 interface PresetProvider {
   id: string;
@@ -79,10 +80,15 @@ export function QuickStartWizard({
     [presets, providerId],
   );
 
-  // GitHub Copilot / Codex presets use OAuth device flow instead of an API key.
-  const isOAuth =
-    selected?.authMode === "copilot_auth" ||
-    selected?.authMode === "codex_auth";
+  // OAuth presets (Copilot / Codex device flow, HuggingFace loopback) sign in
+  // with the user's account instead of an API key. The host maps presets
+  // without authMode to "api_key", so this covers every key-based provider.
+  const isOAuth = !!selected && selected.authMode !== "api_key";
+
+  // Key-based presets that can ALSO fetch their key via OAuth sign-in
+  // (OpenRouter's OAuth product is a permanent API key).
+  const supportsOAuthKey =
+    !!selected && OAUTH_KEY_ACQUISITION_IDS.has(selected.id);
 
   // On mount and whenever the selected preset changes, ask the host whether
   // the OAuth account is already signed in. A logged-in account is treated as
@@ -145,6 +151,38 @@ export function QuickStartWizard({
       if (loggedIn) {
         setTested(true);
         toast.success(getString("hub-wizard-test-ok"));
+      }
+    } catch (e) {
+      toast.error(String((e as Error)?.message || e));
+    } finally {
+      setBusy(null);
+    }
+  }, [selected, toast]);
+
+  // OAuth key acquisition (OpenRouter): the host exchanges the code for a
+  // permanent API key and writes it into the provider. We sync it into the
+  // wizard's local state so a later ensureProvider() doesn't overwrite it
+  // with the (empty) input value. A silent no-op means the user cancelled.
+  const handleOAuthKeyLogin = useCallback(async () => {
+    if (!selected) return;
+    setBusy("signin");
+    try {
+      await hubRequest("auth.loginOAuth", { providerId: selected.id });
+      const status = await hubRequest<{ loggedIn: boolean }>(
+        "auth.getOAuthStatus",
+        { providerId: selected.id },
+      );
+      if (!status?.loggedIn) return;
+      const rows = await hubRequest<
+        { id: string; apiKey: string }[]
+      >("config.getAllProvidersFull");
+      const key = rows?.find((r) => r.id === selected.id)?.apiKey ?? "";
+      if (key) {
+        setApiKey(key);
+        setTested(true);
+        toast.success(getString("hub-wizard-openrouter-signin-done"));
+      } else {
+        toast.error(getString("hub-wizard-openrouter-signin-missing"));
       }
     } catch (e) {
       toast.error(String((e as Error)?.message || e));
@@ -336,6 +374,16 @@ export function QuickStartWizard({
                 ? getString("hub-wizard-testing")
                 : getString("hub-wizard-test")}
             </Button>
+            {supportsOAuthKey && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy !== null || presetsFailed}
+                onClick={handleOAuthKeyLogin}
+              >
+                {getString("hub-wizard-openrouter-signin")}
+              </Button>
+            )}
             {tested && (
               <span className="hub-wizard-tested">
                 {getString("hub-wizard-test-ok")}

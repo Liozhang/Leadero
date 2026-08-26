@@ -279,6 +279,8 @@ pref-api-key-github = GitHub Token（選填）
 # 認證（OAuth 供應商）
 pref-copilot-device-code = 授權頁面已在瀏覽器中開啟。請輸入代碼：{ $code } — 授權完成後點擊確定。
 pref-codex-device-code = 授權頁面已在瀏覽器中開啟。請輸入代碼：{ $code } — 授權完成後點擊確定。
+pref-oauth-loopback-wait = 登入頁面已在瀏覽器中開啟。請在瀏覽器中完成授權，外掛將自動繼續。點擊「取消」可中止登入。
+pref-openrouter-paste-code = 授權頁面已在瀏覽器中開啟。請貼上頁面顯示的授權碼：
 # ========== 模型列表欄 ==========
 # ========== PDF 佈局分析 ==========
 

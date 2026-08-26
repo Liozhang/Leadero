@@ -309,6 +309,8 @@ pref-api-key-github = GitHub Token（可选）
 # 认证（OAuth 供应商）
 pref-copilot-device-code = 授权页面已在浏览器中打开。请输入代码：{ $code } — 授权完成后点击确定。
 pref-codex-device-code = 授权页面已在浏览器中打开。请输入代码：{ $code } — 授权完成后点击确定。
+pref-oauth-loopback-wait = 登录页面已在浏览器中打开。请在浏览器中完成授权，插件将自动继续。点击「取消」可中止登录。
+pref-openrouter-paste-code = 授权页面已在浏览器中打开。请粘贴页面显示的授权码：
 # ========== 模型列表列 ==========
 # ========== PDF 布局分析 ==========
 

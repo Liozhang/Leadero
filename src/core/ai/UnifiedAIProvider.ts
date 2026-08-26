@@ -23,6 +23,8 @@ import type {
 import type { AIFeature } from "../../types/config";
 import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
+import * as HuggingFaceAuth from "../../core/auth/HuggingFaceAuth";
+import * as GoogleAuth from "../../core/auth/GoogleAuth";
 
 export class UnifiedAIProvider implements IAIProvider {
   readonly id: string;
@@ -159,6 +161,30 @@ export class UnifiedAIProvider implements IAIProvider {
       }) as any;
     }
 
+    if (authMode === "huggingface_auth") {
+      return (async (input: any, init: any = {}) => {
+        const token = await HuggingFaceAuth.getValidAccessToken();
+        return baseFetch(input, {
+          ...init,
+          headers: {
+            ...(init.headers || {}),
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }) as any;
+    }
+
+    if (authMode === "google_auth") {
+      return (async (input: any, init: any = {}) => {
+        const token = await GoogleAuth.getValidAccessToken();
+        const headers: Record<string, string> = { ...(init.headers || {}) };
+        // The google adapter sends x-goog-api-key; OAuth goes via Bearer.
+        delete headers["x-goog-api-key"];
+        headers.Authorization = `Bearer ${token}`;
+        return baseFetch(input, { ...init, headers });
+      }) as any;
+    }
+
     return baseFetch as any;
   }
 
@@ -206,7 +232,11 @@ export class UnifiedAIProvider implements IAIProvider {
 
       case 'google':
         return createGoogleGenerativeAI({
-          apiKey: this.apiKey,
+          // OAuth mode has no key; pass a dummy so the SDK constructs while
+          // the fetch wrapper swaps auth to Bearer (same trick as Codex).
+          apiKey: this.currentAuthMode === "google_auth" && !this.apiKey
+            ? "dummy"
+            : this.apiKey,
           baseURL: this.baseUrl || undefined,
           fetch: fetchFn,
         })(this.model);
@@ -456,6 +486,21 @@ export class UnifiedAIProvider implements IAIProvider {
         headers['Authorization'] = `Bearer ${token}`;
       } catch (e: any) {
         throw new Error(`Codex authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
+      }
+    } else if (this.currentAuthMode === "huggingface_auth") {
+      try {
+        const token = await HuggingFaceAuth.getValidAccessToken();
+        headers['Authorization'] = `Bearer ${token}`;
+      } catch (e: any) {
+        throw new Error(`HuggingFace authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
+      }
+    } else if (this.currentAuthMode === "google_auth") {
+      try {
+        const token = await GoogleAuth.getValidAccessToken();
+        delete headers['x-goog-api-key'];
+        headers['Authorization'] = `Bearer ${token}`;
+      } catch (e: any) {
+        throw new Error(`Google authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
       }
     }
 

@@ -309,6 +309,8 @@ pref-api-key-github = GitHub Token (optional)
 # Auth (OAuth providers)
 pref-copilot-device-code = Authorization page opened in browser. Enter code: { $code } — click OK when done.
 pref-codex-device-code = Authorization page opened in browser. Enter code: { $code } — click OK when done.
+pref-oauth-loopback-wait = A sign-in page has opened in your browser. Complete the authorization there and Leadero will continue automatically. Click Cancel to abort.
+pref-openrouter-paste-code = Authorization page opened in browser. Paste the authorization code shown on the page:
 # ========== Model List Columns ==========
 # ========== Advanced PDF Analysis ==========
 

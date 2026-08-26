@@ -24,6 +24,12 @@ import { toErrorMessage } from "../utils/error";
 import { CrossDomainEngine } from "../core/crossdomain/CrossDomainEngine";
 import * as CopilotAuth from "../core/auth/CopilotAuth";
 import * as CodexAuth from "../core/auth/CodexAuth";
+import * as HuggingFaceAuth from "../core/auth/HuggingFaceAuth";
+import * as OpenRouterAuth from "../core/auth/OpenRouterAuth";
+import * as GoogleAuth from "../core/auth/GoogleAuth";
+import { createPkcePair, randomState } from "../core/auth/pkce";
+import { startLoopbackServer } from "../core/auth/LoopbackServer";
+import { setProviderApiKey } from "./hubPrefWriter";
 import {
   getProviderAuthMode,
   isProviderOAuthActive,
@@ -62,6 +68,135 @@ import {
  * Entry sets true synchronously; every exit (success/error/rejected) clears.
  */
 let _researchInProgress = false;
+
+/**
+ * OpenRouter OAuth sign-in (PKCE). Preferred path: loopback callback —
+ * fully automatic. When no local port can be bound, fall back to
+ * OpenRouter's officially supported headless flow (the authorization page
+ * shows the code for manual copy). The exchanged key is a permanent API
+ * key written into provider.apiKey via the standard pipeline, so request
+ * paths remain plain api_key; only the OAuth marker distinguishes it.
+ */
+async function loginWithOpenRouter(): Promise<void> {
+  const pkce = await createPkcePair();
+  let code: string | null = null;
+
+  let loopback: Awaited<ReturnType<typeof startLoopbackServer>> | null = null;
+  try {
+    loopback = await startLoopbackServer();
+  } catch (e) {
+    Zotero.debug(
+      "[Leadero] OpenRouter loopback bind failed, going headless: " + e,
+    );
+  }
+
+  if (loopback) {
+    Zotero.launchURL(
+      OpenRouterAuth.buildAuthUrl({
+        callbackUrl: loopback.redirectUri,
+        codeChallenge: pkce.challenge,
+      }),
+    );
+    const ok = Services.prompt.confirm(
+      (Zotero as any).NULL_WIN,
+      "OpenRouter",
+      getString("pref-oauth-loopback-wait"),
+    );
+    if (!ok) {
+      loopback.close();
+      return;
+    }
+    const params = await loopback.waitForCallback(180_000);
+    const error = params.get("error");
+    if (error) {
+      throw new Error(`OpenRouter authorization failed: ${error}`);
+    }
+    code = params.get("code");
+  } else {
+    Zotero.launchURL(
+      OpenRouterAuth.buildAuthUrl({ codeChallenge: pkce.challenge }),
+    );
+    const input = { value: "" };
+    const ok = (Services.prompt as any).prompt(
+      (Zotero as any).NULL_WIN,
+      "OpenRouter",
+      getString("pref-openrouter-paste-code"),
+      input,
+      null,
+      {},
+    );
+    if (!ok) return;
+    code = (input.value || "").trim();
+  }
+
+  if (!code) {
+    throw new Error("OpenRouter authorization code missing.");
+  }
+  const { key } = await OpenRouterAuth.exchangeCodeForKey({
+    code,
+    codeVerifier: pkce.verifier,
+  });
+  await setProviderApiKey({ providerId: "openrouter", apiKey: key });
+  OpenRouterAuth.markOAuthKey();
+}
+
+/**
+ * Google OAuth sign-in (advanced, official route): requires the user's own
+ * GCP Desktop client id (Settings → AI Models → Google). Loopback + PKCE
+ * against accounts.google.com; on success the provider flips to
+ * "google_auth" so request paths use the OAuth bearer token instead of an
+ * API key. Logout flips it back and ConfigManager persists both states.
+ */
+async function loginWithGoogle(): Promise<void> {
+  const clientId = GoogleAuth.getStoredClientId();
+  if (!clientId) {
+    throw new Error(
+      "Google OAuth client id is not set — fill it in Settings → AI Models → Google first (a GCP Desktop app client with the Generative Language API enabled).",
+    );
+  }
+  const pkce = await createPkcePair();
+  const state = randomState();
+  const loopback = await startLoopbackServer();
+  const loginUrl = GoogleAuth.buildLoginUrl({
+    clientId,
+    redirectUri: loopback.redirectUri,
+    state,
+    codeChallenge: pkce.challenge,
+  });
+  Zotero.launchURL(loginUrl);
+  const ok = Services.prompt.confirm(
+    (Zotero as any).NULL_WIN,
+    "Google",
+    getString("pref-oauth-loopback-wait"),
+  );
+  if (!ok) {
+    loopback.close();
+    return;
+  }
+  const params = await loopback.waitForCallback(180_000);
+  const error = params.get("error");
+  if (error) {
+    throw new Error(`Google authorization failed: ${error}`);
+  }
+  if (params.get("state") !== state) {
+    throw new Error("OAuth state mismatch — aborting to prevent CSRF.");
+  }
+  const code = params.get("code");
+  if (!code) {
+    throw new Error("Google callback missing authorization code.");
+  }
+  await GoogleAuth.exchangeCodeForTokens({
+    code,
+    codeVerifier: pkce.verifier,
+    redirectUri: loopback.redirectUri,
+    clientId,
+  });
+  const prov = ConfigManager.getProvider("google");
+  if (prov) {
+    prov.authMode = "google_auth";
+    ConfigManager.updateProvider(prov);
+  }
+}
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -209,7 +344,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
         if (!provider) return;
         const authMode = (provider.authMode ||
           getProviderAuthMode(providerId)) as AuthMode;
-        if (authMode === "copilot_auth") {
+        if (providerId === "openrouter" && authMode === "api_key") {
+          await loginWithOpenRouter();
+        } else if (providerId === "google") {
+          await loginWithGoogle();
+        } else if (authMode === "copilot_auth") {
           const device = await CopilotAuth.startDeviceFlow();
           Zotero.launchURL(device.verification_uri);
           const ok = Services.prompt.confirm(
@@ -249,11 +388,52 @@ export function buildLeaderoAPI(): LeaderoAPI {
             cancelled,
           });
           await CodexAuth.getValidAccessToken();
+        } else if (authMode === "huggingface_auth") {
+          if (!HuggingFaceAuth.hasRegisteredClient()) {
+            throw new Error(
+              "HuggingFace OAuth client id is not configured — register the LeadeRo app (huggingface.co/settings/oauth) and fill HF_CLIENT_ID in HuggingFaceAuth.ts.",
+            );
+          }
+          const pkce = await createPkcePair();
+          const state = randomState();
+          const loopback = await startLoopbackServer();
+          const loginUrl = HuggingFaceAuth.buildLoginUrl({
+            redirectUri: loopback.redirectUri,
+            state,
+            codeChallenge: pkce.challenge,
+          });
+          Zotero.launchURL(loginUrl);
+          const ok = Services.prompt.confirm(
+            (Zotero as any).NULL_WIN,
+            "HuggingFace",
+            getString("pref-oauth-loopback-wait"),
+          );
+          if (!ok) {
+            loopback.close();
+            return;
+          }
+          const params = await loopback.waitForCallback(180_000);
+          const error = params.get("error");
+          if (error) {
+            throw new Error(`HuggingFace authorization failed: ${error}`);
+          }
+          if (params.get("state") !== state) {
+            throw new Error("OAuth state mismatch — aborting to prevent CSRF.");
+          }
+          const code = params.get("code");
+          if (!code) {
+            throw new Error("HuggingFace callback missing authorization code.");
+          }
+          await HuggingFaceAuth.exchangeCodeForTokens({
+            code,
+            codeVerifier: pkce.verifier,
+            redirectUri: loopback.redirectUri,
+          });
         }
       },
-      logoutOAuth: (providerId: string) => {
+      logoutOAuth: async (providerId: string) => {
         const provider = ConfigManager.getProvider(providerId);
-        if (!provider) return Promise.resolve();
+        if (!provider) return;
         const authMode = (provider.authMode ||
           getProviderAuthMode(providerId)) as AuthMode;
         if (authMode === "copilot_auth") {
@@ -262,8 +442,22 @@ export function buildLeaderoAPI(): LeaderoAPI {
         } else if (authMode === "codex_auth") {
           CodexAuth.clearStoredTokens();
           CodexAuth.clearTokenCache();
+        } else if (authMode === "huggingface_auth") {
+          HuggingFaceAuth.clearStoredTokens();
+          HuggingFaceAuth.clearTokenCache();
+        } else if (providerId === "openrouter" && authMode === "api_key") {
+          OpenRouterAuth.clearOAuthKey();
+          await setProviderApiKey({ providerId: "openrouter", apiKey: "" });
+        } else if (providerId === "google") {
+          GoogleAuth.clearStoredTokens();
+          GoogleAuth.clearTokenCache();
+          // Back to plain API-key mode; ConfigManager persists the flip.
+          const prov = ConfigManager.getProvider("google");
+          if (prov) {
+            prov.authMode = "api_key";
+            ConfigManager.updateProvider(prov);
+          }
         }
-        return Promise.resolve();
       },
     },
     research: {
