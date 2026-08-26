@@ -227,7 +227,7 @@ Leadero 内置 16 个 Soul（14 个对用户可见 + 2 个系统内部使用）�
 - **高级功能**：阅读 [高级功能文档](advanced-features.md)，了解学术脑、深度研究、领域发现、MCP 集成等。
 - **配置参考**：完整的配置项说明见 [configuration.md](configuration.md)。
 - **Soul 系统**：了解全部内置 Soul 和自定义方法见 [souls.md](souls.md)。
-- **技能目录**：180 个内置技能的完整列表见 [skills.md](skills.md)。
+- **技能目录**：167 个内置技能的完整列表见 [skills.md](skills.md)。
 
 遇到问题？
 

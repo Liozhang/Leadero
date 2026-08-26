@@ -12,7 +12,7 @@
     padding: 40px;
   }
   .label { height: 20px; font: 600 14px/20px Consolas, monospace; color: #888; margin: 32px 0 8px 4px; letter-spacing: .08em; }
-  .card { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.10); overflow: hidden; }
+  .card { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.10); overflow: hidden; position: relative; }
 
   /* ── 共用原子 ── */
   .eyebrow {
@@ -36,19 +36,21 @@
   /* ── Hero 1280×640 ── */
   #hero { width: 1280px; height: 640px; display: flex; flex-direction: column; }
   #hero .body { flex: 1; display: flex; }
-  #hero .left { flex: 1; padding: 72px 56px 48px 72px; display: flex; flex-direction: column; }
+  #hero .left { flex: 1; padding: 48px 48px 36px 64px; display: flex; flex-direction: column; }
   #hero h1 {
-    margin-top: 44px;
-    font-size: 84px; line-height: 1.06; font-weight: 800; letter-spacing: -0.01em;
+    margin-top: 28px;
+    font-size: 60px; line-height: 1.06; font-weight: 800; letter-spacing: -0.01em;
   }
   #hero h1 em { font-style: normal; color: #b5343a; }
-  #hero .sub { margin-top: 22px; font-size: 28px; color: #666; font-weight: 500; }
-  #hero .chips { margin-top: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+  #hero .sub { margin-top: 14px; font-size: 24px; color: #666; font-weight: 500; }
+  #hero .chips { margin-top: auto; display: flex; gap: 12px; flex-wrap: wrap; }
+  #hero .chips .chip { font-size: 20px; padding: 8px 14px; }
   #hero .right { width: 480px; border-left: 1px solid #e2e2e2; position: relative; }
   #hero .meta {
-    height: 76px; border-top: 1px solid #e2e2e2;
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 60px; border-top: 1px solid #e2e2e2; background: #fff;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 72px; font-size: 23px; color: #777; font-weight: 600; letter-spacing: .02em;
+    padding: 0 64px; font-size: 21px; color: #555; font-weight: 600; letter-spacing: .02em;
   }
   #hero .meta b { color: #444; }
 
@@ -87,11 +89,12 @@
 
   /* ── QQ 卡 1200×500 ── */
   #qqcard { width: 1200px; height: 500px; display: flex; }
-  #qqcard .left { flex: 1; padding: 64px 48px 56px 64px; display: flex; flex-direction: column; }
-  #qqcard h3 { margin-top: 40px; font-size: 54px; line-height: 1.35; font-weight: 800; }
+  #qqcard .left { flex: 1; padding: 48px 40px 40px 56px; display: flex; flex-direction: column; }
+  #qqcard .logo-lockup svg.icon { width: 56px; height: 56px; }
+  #qqcard h3 { margin-top: 24px; font-size: 42px; line-height: 1.35; font-weight: 800; }
   #qqcard h3 em { font-style: normal; color: #b5343a; }
-  #qqcard .chips { margin-top: auto; display: flex; gap: 12px; }
-  #qqcard .chip { font-size: 22px; padding: 10px 18px; }
+  #qqcard .chips { position: absolute; bottom: 36px; left: 56px; display: flex; gap: 10px; flex-wrap: wrap; }
+  #qqcard .chip { font-size: 19px; padding: 7px 12px; }
   #qqcard .right {
     width: 380px; border-left: 1px solid #e2e2e2; background: #fafafa;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
@@ -123,7 +126,7 @@
       <div class="chips">
         <span class="chip"><i>◆</i>Knowledge Graph</span>
         <span class="chip"><i>◆</i>Verified Deep Research</span>
-        <span class="chip"><i>◆</i>15 Specialist Agents</span>
+        <span class="chip"><i>◆</i>14 Specialist Agents</span>
         <span class="chip"><i>◆</i>Batch Translation</span>
       </div>
     </div>
@@ -273,6 +276,7 @@
   const only = new URLSearchParams(location.search).get("card");
   if (only) {
     document.body.style.padding = "0";
+    document.body.style.background = "#fff";
     document.querySelectorAll(".label").forEach((el) => el.remove());
     document.querySelectorAll(".card").forEach((el) => {
       if (el.id !== only) el.remove();

@@ -2,7 +2,7 @@
 
 > 范围：定义 leadero 两个 chat 入口（**侧边栏** 与 **独立窗口**）各自服务的产品目的、能力边界、交互范式。
 > 关系：本文聚焦"目的如何分配到入口"。完整的 18 项目的全景见 [`docs/archive/hub-design-spec.md` §2](./archive/hub-design-spec.md)；角色定义见 [`souls.md`](./souls.md)。
-> 依据：leadero 现有约 180 个内置工具（定义见 `src/core/tool/builtin/definitions/`，不含工作流/MCP 动态工具）、15 个角色（souls）、reader-copilot 路由配置（`src/core/routing/AgentRouter.ts`）。
+> 依据：leadero 现有 167 个内置工具（定义见 `src/core/tool/builtin/definitions/`，不含工作流/MCP 动态工具）、14 个角色（souls）、reader-copilot 路由配置（`src/core/routing/AgentRouter.ts`）。
 > 日期：2026-07-31
 
 ---
@@ -28,7 +28,7 @@ leadero chat 不是单一界面，而是**两个服务于不同目的的子系�
 两个入口的**目的、对象、交互节奏根本不同**。用同一套 UI 会两头不讨好：
 
 - **侧边栏若套用工作台范式**：角色切换器、操作面板、任务列表会挤占本就狭窄的阅读空间，打断"边读边问"的线性流。
-- **独立窗口若套用阅读范式**：裸 chat 会让约 180 个内置工具、8 个可切换角色、批量审批、定时任务**全部藏在用户视线之外**——用户永远发现不了 agent 能做这么多事。
+- **独立窗口若套用阅读范式**：裸 chat 会让 160+ 个内置工具、8 个可切换角色、批量审批、定时任务**全部藏在用户视线之外**——用户永远发现不了 agent 能做这么多事。
 
 **结论：目的不同 → 范式必须不同。** 这是产品定位的有意设计，不是实现不一致的缺陷。
 
