@@ -42,7 +42,6 @@ export function useDiscussionPane(isActive: boolean) {
   /** 面板操作反馈（导出/复制/删除收尾），2.5s 自动清除 */
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [setupOpen, setSetupOpen] = useState(false);
   const [summaryGenerating, setSummaryGenerating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DiscussionSession | null>(null);
   /** 模型预检：无 chat/agent 模型时 hero 上方横幅（对齐 ChatPane no-model 语义） */
@@ -276,36 +275,9 @@ export function useDiscussionPane(isActive: boolean) {
     }
   };
 
-  const handleCreate = async (opts: {
-    participants: string[];
-    topicItemId?: number;
-    topicText?: string;
-    title?: string;
-  }) => {
-    const created = await hubRequest<DiscussionSession>(
-      "discussion.create",
-      opts,
-    );
-    await refreshList();
-    if (created?.id) {
-      setActiveId(created.id);
-      // 向导建完直接开聊（对齐 hero「说了就开」心智，2026-08-23 用户裁决）：
-      // create 落 idle 态，这里补一次 proceed 让第一轮发言立即启动
-      void hubRequest("discussion.proceed", { sessionId: created.id }).catch(
-        () => {},
-      );
-    }
-  };
-
   // 临时角色创建后刷新 souls 列表（新角色已在对话框内自动勾选）
-  const handleSoulCreated = () => {
-    void bridgeRequest<SoulListResponse>("soul.list")
-      .then((res) => {
-        const list = Array.isArray(res) ? res : res?.souls ?? [];
-        setSouls(list);
-      })
-      .catch(() => {});
-  };
+  // 2026-08-26 死链路清理：handleCreate/handleSoulCreated/setupOpen 随
+  // DiscussionSetupDialog 退役删除（唯一入口按钮已于 08-25 精简批移除）。
 
   const handleIntervene = () => {
     if (!activeId) return;
@@ -568,8 +540,6 @@ export function useDiscussionPane(isActive: boolean) {
     speakingSoulId,
     pendingApprovals,
     notice,
-    setupOpen,
-    setSetupOpen,
     summaryGenerating,
     deleteTarget,
     setDeleteTarget,
@@ -579,8 +549,6 @@ export function useDiscussionPane(isActive: boolean) {
     // 动作
     refreshList,
     handleQuickStart,
-    handleCreate,
-    handleSoulCreated,
     handleIntervene,
     handleGenerateSummary,
     handleExportSummary,

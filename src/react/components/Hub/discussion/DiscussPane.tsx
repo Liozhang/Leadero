@@ -20,7 +20,6 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { getString } from "../../../utils/locale";
 import { formatTimeAgo } from "../../../utils/formatTime";
 import type { HubFunc } from "../hubTypes";
-import { DiscussionSetupDialog } from "./DiscussionSetupDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PHASE_TAB_IDS } from "./discussionUi";
 import { DiscussionMessageList } from "./DiscussionMessageList";
@@ -246,13 +245,6 @@ function DiscussPaneBody({
         message={getString("discussion-delete-confirm")}
         onConfirm={() => void d.handleDelete()}
         onCancel={() => d.setDeleteTarget(null)}
-      />
-      <DiscussionSetupDialog
-        open={d.setupOpen}
-        souls={d.souls}
-        onOpenChange={d.setSetupOpen}
-        onCreate={d.handleCreate}
-        onSoulCreated={d.handleSoulCreated}
       />
     </div>
   );
