@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 export interface CheckboxProps {
   /** 当前是否选中（受控）。 */
   checked: boolean;
+  /** 半选态：显示横线（原型 .cbx.ind），点按后进入选中。Base UI Root 原生支持。 */
+  indeterminate?: boolean;
   /** 选中状态变化回调，直接收新的 boolean 值。 */
   onChange: (checked: boolean) => void;
   /** 禁用（不可交互）。 */
@@ -36,6 +38,7 @@ export interface CheckboxProps {
 
 function Checkbox({
   checked,
+  indeterminate = false,
   onChange,
   disabled = false,
   className,
@@ -47,6 +50,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       checked={checked}
+      indeterminate={indeterminate}
       onCheckedChange={(next) => onChange(next)}
       disabled={disabled}
       id={id}
@@ -61,8 +65,13 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none"
       >
-        {/* v1.56：勾 14→12px——14px 在 16px 盒内四边仅 1px 呼吸（顶格）；12px 恢复 2px/边 */}
-        <CheckIcon className="size-3" strokeWidth={3} />
+        {/* 半选 = 8×2 白横线（原型 .cbx.ind）；选中 = 勾。
+            v1.56：勾 14→12px——14px 在 16px 盒内四边仅 1px 呼吸（顶格）；12px 恢复 2px/边 */}
+        {indeterminate && !checked ? (
+          <span className="h-[2px] w-2 bg-current" />
+        ) : (
+          <CheckIcon className="size-3" strokeWidth={3} />
+        )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

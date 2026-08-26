@@ -44,6 +44,11 @@ const buttonVariants = cva(
         secondary: "bg-transparent hover:bg-[var(--hub-bg-hover)]",
         ghost: "bg-transparent hover:bg-[var(--hub-bg-hover)]",
         link: "bg-transparent text-[color:var(--foreground)] underline-offset-4 hover:underline",
+        // v1.73（2026-08-26 用户裁决，原型 kit 第六变体 btn-danger-ghost）：透明底红字，
+        // 行内危险动作（移除/两步确认触发）；收编 ghost + text-destructive 手写散装组合。
+        // 反馈灯罩仍走 --hub-bg-hover 单通道（§23.4），红只在文字。
+        "danger-ghost":
+          "bg-transparent text-destructive hover:bg-[var(--hub-bg-hover)]",
       },
       size: {
         default: "h-8 px-3 has-[>svg]:px-2.5",

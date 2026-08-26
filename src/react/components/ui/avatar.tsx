@@ -97,7 +97,9 @@ function AvatarGroupCount({
     <div
       data-slot="avatar-group-count"
       className={cn(
-        "relative flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sharp)] bg-muted text-sm text-muted-foreground ring-2 ring-background group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-5 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3",
+        // v1.73（2026-08-26 用户裁决「按原型」）：计数方块片退役 → 纯文字
+        // （原型 .avcount 制：11px 灰字 + 左距）。
+        "shrink-0 pl-[var(--space-2)] text-[length:var(--text-2xs)] tabular-nums text-muted-foreground",
         className,
       )}
       {...props}
